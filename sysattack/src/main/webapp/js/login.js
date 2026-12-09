@@ -34,7 +34,7 @@
     e.preventDefault();
     $('err').hidden = true; $('go').disabled = true;
     try {
-      const r = await post('login', { email: $('e').value.trim(), password: $('p').value });
+      const r = await post('login', { email: $('e').value.trim(), password: $('p').value, remember: $('rm').checked });
       if (r && r.need_2fa) { $('f').hidden = true; $('t').hidden = false; $('tc').focus(); return; }
       location.replace('./');
     } catch (ex) {

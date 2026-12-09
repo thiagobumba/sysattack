@@ -160,7 +160,7 @@ public class ApiServlet extends HttpServlet {
         String r = s.get(0);
         if (r.equals("setup-status") && m.equals("GET")) return Map.of("needed", Db.one("SELECT id FROM users LIMIT 1") == null);
         if (r.equals("setup") && m.equals("POST")) return setup(req);
-        if (r.equals("login") && m.equals("POST")) return s.size() == 2 && s.get(1).equals("2fa") ? login2fa(req) : login(req);
+        if (r.equals("login") && m.equals("POST")) return s.size() == 2 && s.get(1).equals("2fa") ? login2fa(req, resp) : login(req, resp);
         if (r.equals("invite")) return invite(m, s, req);
         if (r.equals("logout") && m.equals("POST")) {
             HttpSession ses = req.getSession(false);
@@ -169,6 +169,7 @@ public class ApiServlet extends HttpServlet {
                 if (u instanceof Map) Audit.log(req, String.valueOf(((Map<?, ?>) u).get("email")), "LOGOUT", "", true);
                 ses.invalidate();
             }
+            RememberMe.revokeCurrent(req, resp);
             return Map.of("ok", true);
         }
         Map<String, Object> user = currentUser(req);
@@ -218,7 +219,14 @@ public class ApiServlet extends HttpServlet {
     private static Map<String, Object> currentUser(HttpServletRequest req) throws SQLException {
         HttpSession ses = req.getSession(false);
         Object u = ses == null ? null : ses.getAttribute("user");
-        if (u == null) throw new ApiException(401, "Sessão expirada. Entre novamente.");
+        if (u == null) {
+            // sessão do servidor acabou (inatividade, reinício, troca do WAR): tenta o cookie "manter conectado"
+            Long id = RememberMe.consume(req);
+            Map<String, Object> r = id == null ? null : Db.one("SELECT * FROM users WHERE id = ?", id);
+            if (r == null || !Boolean.TRUE.equals(r.get("active"))) throw new ApiException(401, "Sessão expirada. Entre novamente.");
+            u = startSession(req, r);
+            ses = req.getSession(false);
+        }
         // confere no banco a cada requisição: usuário bloqueado ou excluído perde o acesso imediatamente
         Map<String, Object> row = Db.one("SELECT id, username email, name, role, active, job_title, must_change, totp_enabled, totp_required FROM users WHERE id = ?",
                 ((Map<?, ?>) u).get("id"));
@@ -248,10 +256,11 @@ public class ApiServlet extends HttpServlet {
         }
     }
 
-    private Object login(HttpServletRequest req) throws Exception {
+    private Object login(HttpServletRequest req, HttpServletResponse resp) throws Exception {
         JsonObject b = body(req);
         String email = str(b, "email", "E-mail", 120, true).toLowerCase();
         String password = str(b, "password", "Senha", 200, true);
+        boolean remember = bool(b, "remember");
         String ip = req.getRemoteAddr();
         String kPair = email + "|" + ip, kAcct = "acct|" + email, kIp = "ip|" + ip;
         long now = System.currentTimeMillis();
@@ -286,16 +295,18 @@ public class ApiServlet extends HttpServlet {
             if (old != null) old.invalidate();
             HttpSession ses = req.getSession(true);
             ses.setMaxInactiveInterval(300);
-            ses.setAttribute("pending2fa", new long[] {((Number) row.get("id")).longValue(), now + 5 * 60_000L, 0});
+            ses.setAttribute("pending2fa", new long[] {((Number) row.get("id")).longValue(), now + 5 * 60_000L, 0, remember ? 1 : 0});
             Audit.log(req, email, "LOGIN_SENHA_OK", "aguardando o código de verificação", true);
             return Map.of("need_2fa", true);
         }
-        Audit.log(req, email, "LOGIN", "", true);
-        return startSession(req, row);
+        Audit.log(req, email, "LOGIN", remember ? "manter conectado" : "", true);
+        Map<String, Object> user = startSession(req, row);
+        if (remember) RememberMe.issue(req, resp, ((Number) row.get("id")).longValue());
+        return user;
     }
 
     /** Segundo passo do login: código do aplicativo autenticador (6 dígitos) ou um código de recuperação. */
-    private Object login2fa(HttpServletRequest req) throws Exception {
+    private Object login2fa(HttpServletRequest req, HttpServletResponse resp) throws Exception {
         HttpSession ses = req.getSession(false);
         long[] p = ses == null ? null : (long[]) ses.getAttribute("pending2fa");
         long now = System.currentTimeMillis();
@@ -313,8 +324,11 @@ public class ApiServlet extends HttpServlet {
             throw new ApiException(401, "Código incorreto. Confira o aplicativo e tente de novo.");
         }
         ATTEMPTS.remove(key);
-        Audit.log(req, who, "LOGIN", "com verificação em duas etapas", true);
-        return startSession(req, row);
+        boolean remember = p.length > 3 && p[3] == 1;
+        Audit.log(req, who, "LOGIN", "com verificação em duas etapas" + (remember ? ", manter conectado" : ""), true);
+        Map<String, Object> user = startSession(req, row);
+        if (remember) RememberMe.issue(req, resp, p[0]);
+        return user;
     }
 
     /** Aceita um código TOTP (consumindo o passo) ou um código de recuperação (uso único). */
@@ -364,6 +378,7 @@ public class ApiServlet extends HttpServlet {
         if (bad != null) throw new ApiException(400, bad);
         String salt = Auth.newSalt();
         Db.update("UPDATE users SET password_hash = ?, salt = ?, must_change = FALSE WHERE id = ?", Auth.hash(next, salt), salt, user.get("id"));
+        RememberMe.revokeOthers(req, ((Number) user.get("id")).longValue());
         Audit.log(req, (String) user.get("email"), "SENHA_ALTERADA", "troca obrigatória do primeiro acesso", true);
         return Map.of("ok", true);
     }
@@ -401,6 +416,7 @@ public class ApiServlet extends HttpServlet {
                     throw new ApiException(400, "Código incorreto. Confira a hora do celular e tente de novo.");
                 }
                 Db.update("UPDATE users SET totp_secret_enc = ?, totp_enabled = TRUE, totp_last_step = ? WHERE id = ?", AiConfig.encrypt(secret), step, id);
+                RememberMe.revokeOthers(req, id);
                 ses.removeAttribute("totp_pending");
                 Audit.log(req, email, "2FA_ATIVADO", "", true);
                 return Map.of("ok", true, "recovery_codes", newRecoveryCodes(id));
@@ -421,6 +437,7 @@ public class ApiServlet extends HttpServlet {
                 }
                 Db.update("UPDATE users SET totp_secret_enc = '', totp_enabled = FALSE, totp_last_step = 0 WHERE id = ?", id);
                 Db.update("DELETE FROM recovery_codes WHERE user_id = ?", id);
+                RememberMe.revokeOthers(req, id);
                 Audit.log(req, email, "2FA_DESATIVADO", "", true);
                 return Map.of("ok", true);
             }
@@ -497,6 +514,7 @@ public class ApiServlet extends HttpServlet {
         String salt = Auth.newSalt();
         Db.update("UPDATE users SET password_hash = ?, salt = ?, invite_pending = FALSE, must_change = FALSE WHERE id = ?", Auth.hash(pw, salt), salt, u.get("id"));
         Db.update("DELETE FROM user_tokens WHERE user_id = ?", u.get("id"));
+        RememberMe.revokeAll(((Number) u.get("id")).longValue());
         ATTEMPTS.remove("acct|" + u.get("email")); // zera travas de login da conta
         Audit.log(req, (String) u.get("email"), "SENHA_DEFINIDA", "pelo link do convite", true);
         return Map.of("ok", true);
@@ -563,6 +581,7 @@ public class ApiServlet extends HttpServlet {
         if (bad != null) throw new ApiException(400, bad);
         String salt = Auth.newSalt();
         Db.update("UPDATE users SET password_hash = ?, salt = ? WHERE id = ?", Auth.hash(next, salt), salt, user.get("id"));
+        RememberMe.revokeOthers(req, ((Number) user.get("id")).longValue());
         ses.removeAttribute("pwcode");
         Audit.log(req, (String) user.get("email"), "SENHA_ALTERADA", "pelo próprio usuário", true);
         return Map.of("ok", true);
@@ -652,6 +671,7 @@ public class ApiServlet extends HttpServlet {
                 if (!pw.isEmpty()) {
                     String salt = Auth.newSalt();
                     Db.update("UPDATE users SET password_hash = ?, salt = ?, invite_pending = FALSE, must_change = TRUE WHERE id = ?", Auth.hash(pw, salt), salt, id);
+                    RememberMe.revokeAll(id);
                 }
                 Audit.log(req, (String) me.get("email"), "USUARIO_ALTERADO", target.get("email") + " perfil=" + role + (pwSet(b) ? ", senha redefinida" : ""), true);
                 return Db.one(USER_SQL + " WHERE id = ?", id);
@@ -678,6 +698,7 @@ public class ApiServlet extends HttpServlet {
             if (target == null) throw new ApiException(404, "Usuário não encontrado.");
             Db.update("UPDATE users SET totp_secret_enc = '', totp_enabled = FALSE, totp_last_step = 0 WHERE id = ?", id);
             Db.update("DELETE FROM recovery_codes WHERE user_id = ?", id);
+            RememberMe.revokeAll(id);
             Audit.log(req, (String) me.get("email"), "2FA_REDEFINIDO", String.valueOf(target.get("email")), true);
             return Db.one(USER_SQL + " WHERE id = ?", id);
         } else if (s.size() == 3 && s.get(2).equals("active") && m.equals("PUT")) {

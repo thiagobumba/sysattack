@@ -7,7 +7,7 @@ Visão geral da API JSON do SysAttack. A fonte da verdade é o código: `ApiServ
 ## Convenções
 
 - **Base:** `/api/...` (o servlet responde em `/api/*`). Corpo e resposta em **JSON** (UTF-8).
-- **Autenticação:** sessão por cookie (`HttpOnly`, `SameSite=Lax`) criada em `POST /api/login`. Sem sessão válida, as rotas protegidas respondem **401**.
+- **Autenticação:** sessão por cookie (`HttpOnly`, `SameSite=Lax`) criada em `POST /api/login`. Com `"remember": true` no corpo do login, o servidor grava também o cookie `SA_LOGIN` (`HttpOnly`, `SameSite=Lax`, 30 dias): se a sessão acabar, a próxima requisição a recria sozinha. `POST /api/logout` apaga o token e o cookie. Sem sessão válida nem cookie válido, as rotas protegidas respondem **401**.
 - **Escritas (POST/PUT/DELETE):** exigem o cabeçalho `X-Requested-With: SysAttack` e `Origin` do mesmo servidor (proteção contra CSRF); sem isso, **403**.
 - **Atomicidade:** toda escrita roda em uma transação; erro desfaz tudo.
 - **Erros:** `{ "error": "mensagem em português" }` com o status adequado:

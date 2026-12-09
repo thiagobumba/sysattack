@@ -57,7 +57,7 @@ Nenhuma alteração é considerada pronta sem estes seis passos:
    "`SCHEMA_VERSION` (atualmente **N**)").
 4. **Cache do front-end**: se mexeu em `js/` ou `css/`, aumente o `?v=NN` nos **quatro**
    HTML: `index.html`, `login.html`, `privacidade.html`, `definir-senha.html`.
-   **Versão atual: `?v=122`.**
+   **Versão atual: `?v=123`.**
 5. **Commit e push na branch `claude/dev`** (é a única branch de trabalho), terminando
    a mensagem com:
    ```
@@ -81,7 +81,7 @@ Nenhuma alteração é considerada pronta sem estes seis passos:
    `SpotService.invoiceFile` e `MailSignature.image()`. Ler BLOB pelo `Db.query`
    dá `ClassCastException` em produção.
 5. **Esquema**: só em `Db.java`, com `ALTER TABLE … ADD COLUMN IF NOT EXISTS`, e aumente
-   `SCHEMA_VERSION` (**hoje 58**). Nunca apague nem renomeie coluna em uso.
+   `SCHEMA_VERSION` (**hoje 59**). Nunca apague nem renomeie coluna em uso.
 6. **Cálculo de negócio é no servidor** (`HealthCalc`, `SpotCalc`, `TaskRules`). A IA
    escreve texto de relatório e **não calcula nada**.
 7. **Segredos nunca no git.** O `config.properties` real (com senhas) vive só na pasta de

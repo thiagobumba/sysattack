@@ -1,6 +1,6 @@
 # 06 – Modelo de dados
 
-Banco **H2** embutido (arquivo `sysattack.mv.db` na pasta de dados). O esquema é criado e atualizado por `Db.java` ao subir o sistema; a versão do esquema está em `Db.SCHEMA_VERSION` (atualmente **58**). Colunas novas entram com `ALTER TABLE … ADD COLUMN IF NOT EXISTS`, então atualizar o `.war` nunca apaga dados. Antes de mudar o esquema, o sistema copia o banco para `pre-update-*.mv.db`.
+Banco **H2** embutido (arquivo `sysattack.mv.db` na pasta de dados). O esquema é criado e atualizado por `Db.java` ao subir o sistema; a versão do esquema está em `Db.SCHEMA_VERSION` (atualmente **59**). Colunas novas entram com `ALTER TABLE … ADD COLUMN IF NOT EXISTS`, então atualizar o `.war` nunca apaga dados. Antes de mudar o esquema, o sistema copia o banco para `pre-update-*.mv.db`.
 
 > A lista abaixo foi gerada a partir do `Db.java`. Se houver divergência, o código é a fonte da verdade.
 
@@ -11,6 +11,7 @@ Banco **H2** embutido (arquivo `sysattack.mv.db` na pasta de dados). O esquema �
 | `users` | `id`, `username`, `name`, `password_hash`, `salt`, `role`, `active`, `job_title`, `invite_pending`, `must_change`, `totp_secret_enc`, `totp_enabled`, `totp_required`, `totp_last_step` |
 | `recovery_codes` | `id`, `user_id`, `code_hash` |
 | `user_tokens` | `id`, `user_id`, `token_hash`, `expires_at`, `created_at` |
+| `login_tokens` | `id`, `user_id`, `token_hash` (SHA-256 do cookie `SA_LOGIN`), `expires_at` (renovado a cada uso, 30 dias), `last_used`, `created_at` |
 | `projects` | `id`, `name`, `scope`, `owner`, `status`, `start_date`, `end_date`, `created_at`, `budget`, `priority`, `company_goal` |
 | `tasks` | `id`, `project_id`, `name`, `description`, `responsible`, `start_date`, `end_date`, `progress`, `status`, `depends_on`, `parent_id`, `is_milestone`, `is_important`, `completed_at` |
 | `finance_entries` | `id`, `project_id`, `kind`, `number`, `party`, `description`, `issue_date`, `due_date`, `amount`, `status`, `paid_date`, `created_at` |
@@ -43,7 +44,7 @@ Banco **H2** embutido (arquivo `sysattack.mv.db` na pasta de dados). O esquema �
 
 | Grupo | Tabelas | Observações |
 |---|---|---|
-| Acesso | `users`, `recovery_codes`, `user_tokens` | Senha como PBKDF2; tokens de convite só como hash; segredo do 2FA criptografado |
+| Acesso | `users`, `recovery_codes`, `user_tokens`, `login_tokens` | Senha como PBKDF2; tokens de convite e de "manter conectado" só como hash; segredo do 2FA criptografado |
 | Projetos | `projects`, `tasks`, `finance_entries`, `documents`, `project_changes`, `ishikawa`, `ishikawa_causes` | `tasks` guarda tarefas, filhas (`parent_id`), marcos (`is_milestone`), predecessora (`depends_on`), importância (`is_important`) e dia da conclusão (`completed_at`) |
 | Spot | `spot_projects`, `spot_files`, `spot_invoices`, `spot_demands`, `spot_requests` (com `feature_id`), `spot_request_files`, `spot_features`, `spot_feature_files`, `spot_hours`, `spot_actions`, `spot_audit`, `spot_reports` | Arquivos e notas fiscais ficam **dentro do banco** |
 | E-mail | `email_settings`, `email_rules`, `email_log`, `email_test_log` | Senha do SMTP e segredo do cliente (OAuth) criptografados com a `ai.key` |

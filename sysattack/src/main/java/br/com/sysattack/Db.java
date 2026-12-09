@@ -27,7 +27,7 @@ public final class Db {
     private static String dataId = "";
     private static String h2Version = "";
     /** Versão do esquema: ao mudar, o arquivo do banco é copiado (pre-update) antes de qualquer migração. */
-    private static final int SCHEMA_VERSION = 58;
+    private static final int SCHEMA_VERSION = 59;
 
     private Db() {}
 
@@ -84,6 +84,15 @@ public final class Db {
                     + "token_hash VARCHAR(64) NOT NULL UNIQUE,"
                     + "expires_at TIMESTAMP NOT NULL,"
                     + "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL)");
+            // login persistente ("manter conectado"): só o hash do token do cookie
+            s.execute("CREATE TABLE IF NOT EXISTS login_tokens ("
+                    + "id BIGINT AUTO_INCREMENT PRIMARY KEY,"
+                    + "user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,"
+                    + "token_hash VARCHAR(64) NOT NULL UNIQUE,"
+                    + "expires_at TIMESTAMP NOT NULL,"
+                    + "last_used TIMESTAMP,"
+                    + "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL)");
+            s.execute("CREATE INDEX IF NOT EXISTS idx_login_tokens_user ON login_tokens(user_id)");
             s.execute("CREATE TABLE IF NOT EXISTS projects ("
                     + "id BIGINT AUTO_INCREMENT PRIMARY KEY,"
                     + "name VARCHAR(160) NOT NULL,"

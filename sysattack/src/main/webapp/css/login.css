@@ -16,6 +16,8 @@
 .login-card .field { margin-bottom: 16px; }
 .login-card .field input { min-height: 48px; border: 1px solid #cfcfd2; border-radius: 2px; }
 .login-card .field input:focus { outline: 2px solid var(--orange); outline-offset: 0; border-color: var(--orange); }
+.login-remember { display: flex; align-items: center; gap: 8px; margin: -4px 0 16px; font-size: 14px; cursor: pointer; }
+.login-remember input { width: 18px; height: 18px; accent-color: var(--orange); }
 .login-card .btn { width: 100%; min-height: 52px; background: var(--orange); border-color: var(--orange); color: #fff; justify-content: space-between; padding: 0 16px; letter-spacing: .06em; text-transform: uppercase; }
 .login-card .btn:hover { background: var(--orange-dark); border-color: var(--orange-dark); }
 .login-card .btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }

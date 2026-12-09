@@ -31,7 +31,7 @@ Catálogo completo do que o sistema faz, com as regras de negócio e as fórmula
 | Senha definida pelo administrador | Exige troca no primeiro login |
 | 2FA (TOTP, RFC 6238) | SHA-1, 6 dígitos, 30 s, janela ±1, sem reuso do mesmo código; 8 códigos de recuperação (guardados como hash); administrador pode exigir |
 | Bloqueio de login | Após 5 falhas (conta+IP), 20 (conta) ou 40 (IP); resposta igual para e-mail inexistente |
-| Sessão | Nova a cada login; expira em 4 h sem uso |
+| Sessão | Nova a cada login; expira em 4 h sem uso. Com **Manter conectado** (marcado por padrão), um cookie `SA_LOGIN` de 30 dias recria a sessão sozinho (inclusive depois de reiniciar o Tomcat ou trocar o `.war`); o banco guarda só o hash do token. Sair, trocar a senha ou mexer no 2FA derruba os outros aparelhos |
 | Perfis | Administrador e Usuário (ver [Visão geral](01-visao-geral.md#perfis-de-acesso)); cada usuário tem também um **cargo** (texto livre) |
 | Proteções do navegador | CSP restritiva, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, HSTS (em HTTPS), cookie HttpOnly + SameSite=Lax, conferência de `Origin` e cabeçalho `X-Requested-With` nas escritas |
 | Auditoria | Logins, falhas, bloqueios, senhas, usuários, backups e downloads, por 1 ano |
@@ -207,7 +207,7 @@ A Anthropic não permite login de contas Claude.ai em sistemas de terceiros; a c
 - **Importar backup** (tela, só administrador): envia o `.zip`, confere na hora (CRC, SHA-256 e abertura do banco da cópia) e marca a importação; a troca do banco, dos documentos e da `ai.key` acontece no próximo início do Tomcat, com o banco ainda fechado. O `config.properties` é opcional. O estado atual vai para `antes-da-restauracao-<data>` e, se a troca falhar, é desfeita. Histórico em `restore-history.jsonl`.
 - **Restauração fora do ar:** `restaurar-backup.ps1`, com o Tomcat parado (confere o SHA-256 e guarda o estado atual antes de restaurar).
 - **Segurança e dados** (tela): pasta em uso, endereço nos e-mails, backups, importação e trilha de auditoria.
-- **Atualização do esquema:** versão em `Db.SCHEMA_VERSION` (atualmente 58); colunas novas entram com `ALTER TABLE … ADD COLUMN IF NOT EXISTS`, sem perder dados.
+- **Atualização do esquema:** versão em `Db.SCHEMA_VERSION` (atualmente 59); colunas novas entram com `ALTER TABLE … ADD COLUMN IF NOT EXISTS`, sem perder dados.
 
 ## 14. Interface e usabilidade
 

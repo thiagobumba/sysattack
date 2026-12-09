@@ -5,7 +5,7 @@ pendente. Escrito para que uma sessão nova do Claude Code (ou outra pessoa) ret
 trabalho sem precisar reler o histórico de conversas.
 
 **Última atualização:** 26/11/2026 · commit `ffba7f7` · branch `claude/dev` ·
-`?v=122` · `SCHEMA_VERSION = 58` · versão do produto **1.1.0 – Alpha**.
+`?v=123` · `SCHEMA_VERSION = 59` · versão do produto **1.1.0 – Alpha**.
 
 As regras de trabalho do dia a dia estão em [`../CLAUDE.md`](../CLAUDE.md) (lido
 automaticamente pelo Claude Code). Este documento é o contexto: o porquê de cada coisa.
@@ -127,6 +127,7 @@ Db  → H2 em arquivo; esquema criado e migrado no AppListener.contextInitialize
 | `BackupRestore` | 362 | **Importação de backup** (seção 9) |
 | `EmailConfig` | 271 | Configuração de envio, modos de autenticação, assinatura, teste |
 | `Invites` | 261 | Convites, link de senha, `app.url`, `addressInfo`, `testAddress` |
+| `RememberMe` | 85 | Login persistente: cookie `SA_LOGIN`, tabela `login_tokens` |
 | `HealthCalc` | 215 | Saúde do projeto e EVM |
 | `Mailer` | 212 | Montagem e entrega da mensagem (SMTP ou Graph) |
 | `MailOAuth` | 177 | Token client-credentials, cache, leitura das claims, dicas de erro |
@@ -181,7 +182,7 @@ H2 em arquivo (`sysattack.mv.db`), `DB_CLOSE_DELAY=-1`, `SET WRITE_DELAY 0` (gra
 confirmação — sem janela de perda em queda de energia). **30 tabelas**; a lista completa
 com colunas está em [`06-modelo-de-dados.md`](06-modelo-de-dados.md).
 
-Grupos: acesso (`users`, `recovery_codes`, `user_tokens`), projetos (`projects`, `tasks`,
+Grupos: acesso (`users`, `recovery_codes`, `user_tokens`, `login_tokens`), projetos (`projects`, `tasks`,
 `finance_entries`, `documents`, `project_changes`, `ishikawa*`, `project_logos`),
 Spot (`spot_projects` + 11 tabelas), integrações (`ai_settings`, `email_*`) e
 infraestrutura (`app_meta`, `audit_log`).
@@ -196,7 +197,7 @@ infraestrutura (`app_meta`, `audit_log`).
 - Aumente `SCHEMA_VERSION`. Quando ela muda, `preUpdateCopy()` guarda uma cópia do
   arquivo do banco em `pre-update-*.mv.db` (as 5 últimas) **antes** de migrar.
 - Migrações recentes: **55** `external_rate`/`estimate_hours`/`effort_hours` ·
-  **56** `feature_seq` · **57** colunas de OAuth no e-mail · **58** colunas de assinatura.
+  **56** `feature_seq` · **57** colunas de OAuth no e-mail · **58** colunas de assinatura · **59** tabela `login_tokens` (manter conectado).
 
 ### `Db.dataId()`
 
@@ -211,6 +212,13 @@ bancos são "o mesmo". Depois de importar um backup, o `data_id` passa a ser o d
   após 5 falhas, e "2FA obrigatório" por usuário.
 - **Convite por e-mail** para a primeira senha; link de troca de senha com token de uso
   único em `user_tokens`.
+- **Manter conectado** (`RememberMe.java`): cookie `SA_LOGIN` com token de 256 bits, só o
+  SHA-256 no banco (`login_tokens`), validade deslizante de 30 dias. `currentUser` recria a
+  sessão pelo cookie quando ela some (inatividade, reinício, troca do WAR) e confere se o
+  usuário segue ativo. Sem rotação do token a cada uso, de propósito: várias requisições em
+  paralelo depois de o Tomcat reiniciar chegariam com o token antigo e derrubariam o login.
+  Logout apaga o token; troca de senha e ativar/desativar 2FA apagam os dos outros aparelhos;
+  redefinição de senha ou de 2FA pelo administrador apaga todos.
 - **Primeiro acesso** só com o banco vazio **e** sem o marcador `.initialized`. Com o
   marcador presente e o banco vazio, o acesso é recusado de propósito (é sinal de que a
   pasta de dados errada está em uso — a mensagem manda conferir ou restaurar um backup).

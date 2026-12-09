@@ -9,7 +9,7 @@ Guia passo a passo das telas. Dica geral: passe o mouse (ou foque com o teclado)
 3. No primeiro acesso após um convite, use o link recebido por e-mail para **criar sua senha** (link de uso único, válido por 72 horas). Senha forte: 10+ caracteres com minúscula, maiúscula, número e símbolo.
 4. **Esqueci/troquei a senha:** a troca exige um código enviado por e-mail.
 
-Depois de 5 tentativas erradas o acesso é bloqueado por um tempo. A sessão expira após 4 horas sem uso.
+Depois de 5 tentativas erradas o acesso é bloqueado por um tempo. A sessão expira após 4 horas sem uso, a menos que **Manter conectado neste computador** esteja marcado no login (vem marcado): aí você continua conectado por até 30 dias sem uso, mesmo que o servidor reinicie. Em computador compartilhado, desmarque a opção ou clique em **Sair** ao terminar.
 
 ### Segurança da conta (2FA)
 Em **Usuários › Segurança da conta**: ative o 2FA (QR code ou chave manual), guarde os 8 códigos de recuperação, gere novos ou desative (pede senha e código). O administrador pode exigir 2FA de um usuário.
