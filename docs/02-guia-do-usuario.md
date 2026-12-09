@@ -139,7 +139,7 @@ Menu **Projetos Spot**. A lista tem guias **Contrato** (recorrentes), **Escopo f
 - **Fatura excedente:** preencha **Hora desenvolvimento parceiro** e **Hora excedente desenvolvimento parceiro** (valor da hora/homem negociado; vale só para projetos Spot que controlam horas). Se as horas consumidas passarem da franquia, o Resumo mostra as horas excedentes e a **fatura excedente a gerar** (horas excedentes × valor da hora excedente), com a conta escrita por extenso. Os valores são **sem impostos acrescidos**.
 - **Copiar projeto** (contratos recorrentes): copia o cadastro (inclusive os valores de hora); datas e observação ficam em branco e a situação vem como Ativo.
 - **Projeto encerrado:** só o administrador altera, com justificativa (mín. 10 caracteres) registrada no histórico.
-- **Importar Status Report da Fábrica (HTML):** com prévia para revisão, nas abas de apontamentos, demandas e ações.
+- **Importar Status Report da Fábrica (HTML):** com prévia para revisão, nas abas de apontamentos, demandas e ações. Aceita os modelos novos do relatório (sem a tabela de consumo): as seções são importadas como estão. Se o relatório não tiver tabela de horas, o sistema procura as horas no texto (ex.: "8,5h usadas até 09/12 (deploy 2h, testes 0,5h)") e mostra um aviso para você conferir antes de lançar; sem tabela de consumo não há demandas para importar.
 - **Relatórios:** o texto é gerado pelo Claude a partir dos números calculados pelo sistema, pode ser editado, enviado por e-mail (Para, CC, CCO, separados por `;`) ou impresso/salvo em PDF.
 
 ## Administração

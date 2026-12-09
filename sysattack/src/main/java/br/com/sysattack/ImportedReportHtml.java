@@ -48,7 +48,7 @@ final class ImportedReportHtml {
                 "pillChat", "notaChat", "notaPrev", "rodape"}) {
             o.addProperty(k, str(in, k));
         }
-        String[][] shapes = {{"kpis", "n", "l"}, {"consumo", "d", "h"}, {"chat", "d", "h"}, {"acoes", "a", "r", "s", "t"}, {"decisoes", "t", "d"}, {"andamento", "t", "d"}, {"previsao", "t", "d"}, {"defs", "t", "d"}};
+        String[][] shapes = {{"kpis", "n", "l", "c"}, {"consumo", "d", "h"}, {"chat", "d", "h"}, {"acoes", "a", "r", "s", "t"}, {"decisoes", "t", "d"}, {"andamento", "t", "d"}, {"previsao", "t", "d"}, {"defs", "t", "d"}};
         for (String[] sh : shapes) {
             JsonArray src = arr(in, sh[0]), out = new JsonArray();
             if (src.size() > 60) throw new ApiServlet.ApiException(400, "Relatório com linhas demais em “" + sh[0] + "”.");
@@ -60,7 +60,37 @@ final class ImportedReportHtml {
             }
             o.add(sh[0], out);
         }
+        // modelo genérico: seções na ordem do arquivo (lista tema/detalhe ou o marcador da tabela de ações)
+        JsonArray secs = arr(in, "sections"), outS = new JsonArray();
+        if (secs.size() > 20) throw new ApiServlet.ApiException(400, "Relatório com seções demais.");
+        for (JsonElement e : secs) {
+            if (!e.isJsonObject()) continue;
+            JsonObject sIn = e.getAsJsonObject(), sOut = new JsonObject();
+            String kind = str(sIn, "kind");
+            sOut.addProperty("kind", kind.equals("acoes") || kind.equals("hours") ? kind : "list");
+            sOut.addProperty("head", str(sIn, "head"));
+            sOut.addProperty("title", str(sIn, "title"));
+            sOut.addProperty("red", bool(sIn, "red"));
+            sOut.addProperty("col2", bool(sIn, "col2"));
+            JsonArray items = arr(sIn, "items"), outI = new JsonArray();
+            if (items.size() > 60) throw new ApiServlet.ApiException(400, "Relatório com linhas demais em “" + str(sIn, "title") + "”.");
+            for (JsonElement it : items) {
+                if (!it.isJsonObject()) continue;
+                JsonObject x = new JsonObject();
+                x.addProperty("t", str(it.getAsJsonObject(), "t"));
+                x.addProperty("d", str(it.getAsJsonObject(), "d"));
+                outI.add(x);
+            }
+            sOut.add("items", outI);
+            outS.add(sOut);
+        }
+        if (outS.size() > 0) o.add("sections", outS);
         return o;
+    }
+
+    private static boolean bool(JsonObject o, String k) {
+        JsonElement e = o == null ? null : o.get(k);
+        return e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isBoolean() && e.getAsBoolean();
     }
 
     private static double num(String s) {
@@ -73,8 +103,8 @@ final class ImportedReportHtml {
 
     private static String[] pill(String status) {
         switch (status == null ? "" : status) {
-            case "Concluído": return new String[] {"#2e8b57", "#e6f3ec"};
-            case "Parcial": case "Em andamento": return new String[] {"#3b6fd4", "#e8eefb"};
+            case "Concluído": case "Em produção": case "Definido": case "Aprovado": case "Validado": case "Assinada": return new String[] {"#2e8b57", "#e6f3ec"};
+            case "Parcial": case "Em andamento": case "Confirmado": case "Agendado": return new String[] {"#3b6fd4", "#e8eefb"};
             case "Bloqueado": return new String[] {RED, "#f7e7e6"};
             default: return new String[] {"#b7791f", "#f8efdc"};
         }
@@ -163,7 +193,9 @@ final class ImportedReportHtml {
             int i = 0;
             for (JsonElement e : kpis) {
                 JsonObject k = e.getAsJsonObject();
-                String n = str(k, "n"), color = i == 0 ? INK : i == 2 ? (n.matches("^\\s*[-−–].*") ? RED : "#2e8b57") : "#b7791f";
+                String n = str(k, "n"), c = str(k, "c");
+                String color = c.equals("g") ? "#2e8b57" : c.equals("a") ? "#b7791f" : c.equals("r") ? RED : c.equals("n") ? INK
+                        : i == 0 ? INK : i == 2 ? (n.matches("^\\s*[-−–].*") ? RED : "#2e8b57") : "#b7791f";
                 b.append("<td valign=\"top\" style=\"padding:0 ").append(i == kpis.size() - 1 ? 0 : 7).append("px 0 ").append(i == 0 ? 0 : 7).append("px\">")
                         .append(box("<table" + T0 + " width=\"100%\"><tr><td style=\"font-size:26px;font-weight:bold;line-height:1.2;color:" + color + "\">" + h(n)
                                 + "</td></tr><tr><td style=\"padding-top:4px;font-size:12.5px;color:" + MUTED + "\">" + h(str(k, "l")) + "</td></tr></table>", null)).append("</td>");
@@ -171,6 +203,9 @@ final class ImportedReportHtml {
             }
             b.append("</tr></table>").append(gap(16));
         }
+
+        JsonArray sections = arr(d, "sections");
+        if (sections.size() > 0 && arr(d, "consumo").size() == 0) return genericBody(b, d, sections);
 
         String chatNote = "";
         if (!str(d, "pillChat").isEmpty() || !str(d, "notaChat").isEmpty()) {
@@ -192,25 +227,31 @@ final class ImportedReportHtml {
         }
 
         JsonArray acoes = arr(d, "acoes");
-        if (acoes.size() > 0) {
-            StringBuilder t = new StringBuilder(title(str(d, "hAcoes"), INK))
-                    .append("<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;font-size:13.5px\"><tr>");
-            for (String c : new String[] {"Ação", "Responsável", "Status"}) {
-                t.append("<th align=\"left\" style=\"font-size:13px;color:").append(MUTED).append(";padding:4px 8px 8px 0;border-bottom:1px solid ").append(LINE).append("\">").append(c).append("</th>");
-            }
-            t.append("</tr>");
-            for (JsonElement e : acoes) {
-                JsonObject r = e.getAsJsonObject();
-                String obs = str(r, "t");
-                t.append("<tr><td valign=\"top\" style=\"padding:8px 8px 8px 0;border-bottom:1px solid ").append(LINE).append("\">").append(h(str(r, "a")))
-                        .append("</td><td valign=\"top\" style=\"padding:8px 8px 8px 0;border-bottom:1px solid ").append(LINE).append("\">").append(h(str(r, "r")))
-                        .append("</td><td valign=\"top\" width=\"42%\" style=\"padding:8px 8px 8px 0;border-bottom:1px solid ").append(LINE).append("\"><table").append(T0).append("><tr><td valign=\"top\">")
-                        .append(pillHtml(str(r, "s"), pill(str(r, "s")))).append("</td>").append(obs.isEmpty() ? "" : "<td style=\"padding-left:8px;font-size:13.5px\">" + h(obs) + "</td>").append("</tr></table></td></tr>");
-            }
-            t.append("</table>");
-            b.append(box(t.toString(), null)).append(gap(16));
-        }
+        if (acoes.size() > 0) b.append(box(acoesTable(str(d, "hAcoes"), acoes), null)).append(gap(16));
+        appendTail(b, d, novo);
+        return close(b, d);
+    }
 
+    private static String acoesTable(String head, JsonArray acoes) {
+        StringBuilder t = new StringBuilder(title(head, INK))
+                .append("<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;font-size:13.5px\"><tr>");
+        for (String c : new String[] {"Ação", "Responsável", "Status"}) {
+            t.append("<th align=\"left\" style=\"font-size:13px;color:").append(MUTED).append(";padding:4px 8px 8px 0;border-bottom:1px solid ").append(LINE).append("\">").append(c).append("</th>");
+        }
+        t.append("</tr>");
+        for (JsonElement e : acoes) {
+            JsonObject r = e.getAsJsonObject();
+            String obs = str(r, "t");
+            t.append("<tr><td valign=\"top\" style=\"padding:8px 8px 8px 0;border-bottom:1px solid ").append(LINE).append("\">").append(h(str(r, "a")))
+                    .append("</td><td valign=\"top\" style=\"padding:8px 8px 8px 0;border-bottom:1px solid ").append(LINE).append("\">").append(h(str(r, "r")))
+                    .append("</td><td valign=\"top\" width=\"42%\" style=\"padding:8px 8px 8px 0;border-bottom:1px solid ").append(LINE).append("\"><table").append(T0).append("><tr><td valign=\"top\">")
+                    .append(pillHtml(str(r, "s"), pill(str(r, "s")))).append("</td>").append(obs.isEmpty() ? "" : "<td style=\"padding-left:8px;font-size:13.5px\">" + h(obs) + "</td>").append("</tr></table></td></tr>");
+        }
+        t.append("</table>");
+        return t.toString();
+    }
+
+    private static void appendTail(StringBuilder b, JsonObject d, boolean novo) {
         String prevNote = str(d, "notaPrev").isEmpty() ? "" : "<p style=\"font-size:12.5px;color:" + MUTED + ";margin:12px 0 0\">" + h(str(d, "notaPrev")) + "</p>";
         if (novo) {
             b.append(box(title(str(d, "hPrev"), INK) + list(arr(d, "previsao")) + prevNote, null)).append(gap(16));
@@ -223,6 +264,47 @@ final class ImportedReportHtml {
         if (arr(d, "defs").size() > 0) {
             b.append(box(title(str(d, "hDefs"), INK) + list(arr(d, "defs")), RED)).append(gap(16));
         }
+    }
+
+    /** Modelo genérico: seções na ordem do arquivo; duas seções seguidas marcadas col2 ficam lado a lado. */
+    private static String genericBody(StringBuilder b, JsonObject d, JsonArray sections) {
+        java.util.List<JsonObject> list = new java.util.ArrayList<>();
+        for (JsonElement e : sections) list.add(e.getAsJsonObject());
+        for (int i = 0; i < list.size(); i++) {
+            JsonObject s = list.get(i);
+            JsonObject next = i + 1 < list.size() ? list.get(i + 1) : null;
+            if (bool(s, "col2") && next != null && bool(next, "col2")) {
+                b.append(twoCols(sectionBox(s, d), sectionBox(next, d)));
+                i++;
+            } else {
+                String box = sectionBox(s, d);
+                if (!box.isEmpty()) b.append(box).append(gap(16));
+            }
+        }
+        return close(b, d);
+    }
+
+    private static String sectionBox(JsonObject s, JsonObject d) {
+        String bar = bool(s, "red") ? RED : null;
+        if ("acoes".equals(str(s, "kind"))) {
+            JsonArray acoes = arr(d, "acoes");
+            return acoes.size() == 0 ? "" : box(acoesTable(str(s, "title"), acoes), bar);
+        }
+        if ("hours".equals(str(s, "kind"))) {
+            JsonArray rows = new JsonArray();
+            for (JsonElement e : arr(s, "items")) {
+                JsonObject x = new JsonObject();
+                x.addProperty("d", str(e.getAsJsonObject(), "t"));
+                x.addProperty("h", str(e.getAsJsonObject(), "d"));
+                rows.add(x);
+            }
+            String head = str(s, "head");
+            return box(title(str(s, "title"), INK) + hoursTable("", rows, head.isEmpty() ? "Demanda" : head, "Total"), bar);
+        }
+        return box(title(str(s, "title"), INK) + list(arr(s, "items")), bar);
+    }
+
+    private static String close(StringBuilder b, JsonObject d) {
         if (!str(d, "rodape").isEmpty()) b.append("<table").append(T0).append(" width=\"100%\"><tr><td style=\"padding:2px 4px;font-size:12.5px;color:").append(MUTED).append("\">").append(h(str(d, "rodape"))).append("</td></tr></table>");
         return b.append("</td></tr></table><!--[if mso]></td></tr></table><![endif]--></td></tr></table></body></html>").toString();
     }

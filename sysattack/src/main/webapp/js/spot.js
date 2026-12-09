@@ -1006,12 +1006,157 @@ const Spot = (() => {
     return fallback;
   }
 
+  /** Status das ações (inclui os rótulos dos modelos novos do relatório) -> situação do SysAttack. */
+  const ACT_ST = { 'Concluído': 'CONCLUIDO', 'Em produção': 'CONCLUIDO', Definido: 'CONCLUIDO', Aprovado: 'CONCLUIDO', Validado: 'CONCLUIDO', Assinada: 'CONCLUIDO',
+    Parcial: 'PARCIAL', 'Em andamento': 'PARCIAL', Confirmado: 'PARCIAL', Agendado: 'PARCIAL', Salesforce: 'PARCIAL', Apresentar: 'PARCIAL',
+    'A confirmar': 'A_CONFIRMAR', Pendente: 'PENDENTE', Bloqueado: 'PENDENTE', Aguardando: 'PENDENTE', 'Aguardando Momesso': 'PENDENTE' };
+
+  /** KPIs `{n:"…", l:"…" | LB[i], c:"g"}` (chaves sem aspas: não é JSON, por isso regex). */
+  function parseKpis(src) {
+    const lb = (() => { const m = /\bvar LB\s*=\s*(\[[^\]]*\])/.exec(src); try { return JSON.parse(m[1]); } catch (e) { return []; } })();
+    const ns = [...literalText(src, 'kpis').matchAll(/n:\s*"([^"]*)"\s*,\s*l:\s*(?:LB\[(\d+)\]|"([^"]*)")(?:\s*,\s*c:\s*"([a-z])")?/g)];
+    return ns.map(k => ({ n: k[1], l: k[3] != null ? k[3] : (lb[Number(k[2])] || ''), c: k[4] || '' }));
+  }
+
+  /**
+   * Horas escritas no texto, no formato “… (atividade 2h, outra 0,5h e mais uma 5h)”: só aceita o parêntese inteiro
+   * nesse formato, com 2 ou mais itens. O que vem antes dá a data (“até 09/12”) e o total (“8,5h usadas”).
+   */
+  function hoursFromText(texts, year) {
+    const out = [], seen = new Set();
+    let date = '', total = null;
+    const item = /\s*(?:,\s*|e\s+)?(.+?)\s+(\d+(?:,\d+)?)\s*h\b\s*/y;
+    texts.forEach(txt => {
+      for (const m of String(txt || '').matchAll(/([^()]*)\(([^()]+)\)/g)) {
+        const inner = m[2], got = [];
+        item.lastIndex = 0;
+        let ok = true;
+        while (item.lastIndex < inner.length) {
+          const r = item.exec(inner);
+          if (!r || !r[1].trim() || /[;:]/.test(r[1])) { ok = false; break; }
+          got.push({ activity: r[1].trim().replace(/^e\s+/, ''), hours: num(r[2]) });
+        }
+        if (!ok || got.length < 2) continue;
+        const pre = m[1], d = /até (\d{1,2})\/(\d{1,2})/.exec(pre), t = /(\d+(?:,\d+)?)\s*h\s+(?:usad|consumid|apontad)/i.exec(pre);
+        if (d && !date) date = `${year}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}`;
+        if (t) total = (total || 0) + num(t[1]);
+        got.forEach(g => { const k = norm(g.activity) + '|' + g.hours; if (!seen.has(k)) { seen.add(k); out.push({ ...g, front: '', demand: '' }); } });
+      }
+    });
+    return { hours: out, date, total };
+  }
+
+  /**
+   * Modelo genérico (sem a tabela de consumo): cada <section> do arquivo com uma lista `s.<id>` vira uma seção,
+   * na ordem do arquivo, com o título do <h2 data-k>, caixa vermelha quando a seção é `.r` e lado a lado quando está em `.g2`.
+   */
+  function parseGeneric(src, meta) {
+    const doc = new DOMParser().parseFromString(src, 'text/html'); // só lê a estrutura: scripts de DOMParser não rodam
+    const year = (/(\d{2})\/(\d{2})\/(\d{4})/.exec(meta) || [])[3] || String(new Date().getFullYear());
+    const refDate = (/(\d{2})\/(\d{2})\/(\d{4})/.exec(meta) || []).slice(1).reverse().join('-');
+    const sections = [], texts = [strProp(src, 'destaques')];
+    let acoesRaw = [], hAcoes = '';
+    doc.querySelectorAll('section').forEach(sec => {
+      const el = sec.id ? sec : sec.querySelector('[id]');
+      if (!el || el.id === 'kpis' || !/^\w+$/.test(el.id)) return;
+      const hk = sec.querySelector('h2[data-k],h3[data-k]');
+      const title = hk ? strProp(src, hk.dataset.k) : '';
+      const red = sec.classList.contains('r'), col2 = !!sec.closest('.g2');
+      const raw = literalArray(src, el.id);
+      if (el.id === 'acoes') { acoesRaw = raw; hAcoes = title; sections.push({ kind: 'acoes', title, red, col2, items: [] }); return; }
+      const items = raw.map(r => Array.isArray(r) ? { t: String(r[0] ?? ''), d: String(r[1] ?? '') } : { t: String(r.t ?? ''), d: String(r.d ?? '') }).filter(r => r.t || r.d);
+      if (!items.length) return;
+      items.forEach(r => texts.push(r.d));
+      sections.push({ kind: 'list', title, red, col2, items });
+    });
+    let tableHours = [], title0 = '', meta0 = '';
+    if (!sections.length) ({ acoesRaw, hAcoes, tableHours, title0, meta0 } = staticSections(doc, sections, texts));
+    if (!sections.length) throw new Error('Não reconheci o conteúdo deste arquivo. Use o HTML do Status Report da Fábrica.');
+    meta = meta || meta0;
+    const y2 = (/(\d{2})\/(\d{2})\/(\d{4})/.exec(meta) || [])[3] || year;
+    const ref2 = refDate || (/(\d{2})\/(\d{2})\/(\d{4})/.exec(meta) || []).slice(1).reverse().join('-');
+    const fromText = tableHours.length ? { hours: [], date: '', total: null } : hoursFromText(texts, y2);
+    const date = fromText.date || ref2 || todayIso();
+    // tabela de horas no HTML: cada linha é um apontamento e o grupo “Demanda: atividade” vira a demanda (como no modelo novo)
+    const groupOf = t => { const m = /^([^:]{3,80}):\s*\S/.exec(t); return (m ? m[1] : String(t).replace(/\s*\([^)]*\)\s*$/, '')).trim(); };
+    const hours = tableHours.length ? tableHours.map(r => ({ activity: r.t, hours: num(r.d), front: /:/.test(r.t) ? groupOf(r.t) : '', demand: groupOf(r.t) })) : fromText.hours;
+    const demands = [];
+    if (tableHours.length) {
+      const seen = new Map();
+      hours.forEach(x => { const e = seen.get(x.demand) || { n: 0, h: 0 }; e.n++; e.h += x.hours; seen.set(x.demand, e); });
+      seen.forEach((e, name) => demands.push({ name, next_step: `${String(e.h.toFixed(1)).replace('.', ',')}h apontadas no mês (${e.n} lançamento${e.n > 1 ? 's' : ''})`, status: demandStatus(name, 'EM_ANDAMENTO'), approved: 0, notes: '' }));
+    }
+    const actions = [
+      ...acoesRaw.map(r => ({ kind: 'ACAO', description: r[0], responsible: r[1], status: ACT_ST[r[2]] || 'PENDENTE', note: r[3] || '' })),
+      ...sections.filter(s => s.red && s.kind === 'list').flatMap(s => s.items.map(r => ({ kind: 'PENDENCIA', description: (r.t + (r.d ? ': ' + r.d : '')).slice(0, 500), responsible: 'Momesso', status: 'PENDENTE', note: '' })))];
+    const full = { ref_date: ref2 || date, kpis: parseKpis(src), consumo: [], chat: [], andamento: [], previsao: [], defs: [], decisoes: [],
+      acoes: acoesRaw.map(r => ({ a: r[0], r: r[1], s: r[2], t: r[3] || '' })), sections, hAcoes };
+    ['titulo', 'meta', 'destaques', 'rodape'].forEach(k => { full[k] = strProp(src, k); });
+    full.titulo = full.titulo || title0;
+    full.meta = full.meta || meta0;
+    const total = tableHours.length ? null : fromText.total;
+    return { date, hours, hoursFromText: !tableHours.length, demands, actions, full, reportTotal: total };
+  }
+
+  /**
+   * HTML estático (sem os dados no script): cada <h2> seguido de uma lista ou tabela vira uma seção.
+   * Tabela “Ação/Responsável/Status” = ações; tabela de duas colunas com “Horas” = consumo; demais = lista.
+   */
+  function staticSections(doc, sections, texts) {
+    const txt = el => (el ? el.textContent : '').replace(/\s+/g, ' ').trim();
+    const h1 = doc.querySelector('h1');
+    const p1 = h1 && h1.nextElementSibling && h1.nextElementSibling.tagName === 'P' ? h1.nextElementSibling : null;
+    let acoesRaw = [], hAcoes = '', tableHours = [];
+    doc.querySelectorAll('h2').forEach(h => {
+      const title = txt(h);
+      let n = h.nextElementSibling;
+      while (n && !/^(UL|OL|TABLE|DIV)$/.test(n.tagName)) n = n.nextElementSibling;
+      if (!n) return;
+      const list = /^(UL|OL)$/.test(n.tagName) ? n : n.tagName === 'TABLE' ? n : n.querySelector('table,ul,ol');
+      if (!list) return;
+      const red = /pend[eê]ncia|defini[cç][aã]o|definições/i.test(title);
+      if (list.tagName === 'TABLE') {
+        const rows = [...list.querySelectorAll('tr')];
+        const head = rows.length ? [...rows[0].querySelectorAll('th,td')].map(c => norm(txt(c))) : [];
+        const body = rows.slice(1).map(tr => [...tr.querySelectorAll('td')].map(txt)).filter(c => c.length);
+        if (head.includes('acao') && head.includes('status')) {
+          // célula de status pode ser “<span class=pílula>Status</span> observação”
+          acoesRaw = rows.slice(1).map(tr => [...tr.querySelectorAll('td')]).filter(c => c.length).map(c => {
+            const pill = c[2] && c[2].querySelector('span'), st = pill ? txt(pill) : txt(c[2]);
+            const note = pill ? txt(c[2]).slice(st.length).trim() : txt(c[3]);
+            return [txt(c[0]), txt(c[1]), st, note];
+          });
+          hAcoes = title;
+          sections.push({ kind: 'acoes', title, red, col2: false, items: [] });
+        } else if (head.length === 2 && head[1] === 'horas') {
+          const items = body.filter(c => c[0] && !/^total|^saldo/i.test(c[0]) && /\d/.test(c[1] || '')).map(c => ({ t: c[0], d: c[1] }));
+          tableHours = tableHours.concat(items);
+          if (items.length) sections.push({ kind: 'hours', title, red, col2: false, items, head: txt(rows[0].querySelector('th,td')) });
+        } else {
+          const items = body.map(c => ({ t: c[0] || '', d: c.slice(1).join(' · ') })).filter(r => r.t || r.d);
+          if (items.length) sections.push({ kind: 'list', title, red, col2: false, items });
+        }
+        return;
+      }
+      const items = [...list.children].filter(li => li.tagName === 'LI').map(li => {
+        const b = li.querySelector('b,strong'), full = txt(li);
+        if (b && full.startsWith(txt(b))) return { t: txt(b).replace(/:\s*$/, ''), d: full.slice(txt(b).length).replace(/^\s*:?\s*/, '') };
+        const m = /^([^:]{2,80}):\s*(.*)$/.exec(full);
+        return m ? { t: m[1], d: m[2] } : { t: full, d: '' };
+      }).filter(r => r.t || r.d);
+      if (!items.length) return;
+      items.forEach(r => texts.push(r.d));
+      sections.push({ kind: 'list', title, red, col2: false, items });
+    });
+    return { acoesRaw, hAcoes, tableHours, title0: txt(h1), meta0: txt(p1) };
+  }
+
   function parseReport(src) {
     const consumo = literalArray(src, 'consumo'), chat = literalArray(src, 'chat');
     const andamento = literalArray(src, 'andamento'), previsao = literalArray(src, 'previsao');
     const acoesRaw = literalArray(src, 'acoes'), defsRaw = literalArray(src, 'defs');
     const decisoes = literalArray(src, 'decisoes');
-    if (!consumo.length) throw new Error('Não encontrei a tabela de consumo por demanda (“Consumo do mês por demanda”) neste arquivo. Use o HTML do Status Report da Fábrica.');
+    if (!consumo.length) return parseGeneric(src, (/\bs\.meta\s*=\s*"([^"]*)"/.exec(src) || [])[1] || '');
     const meta = (/\bs\.meta\s*=\s*"([^"]*)"/.exec(src) || [])[1] || '';
     const year = (/(\d{2})\/(\d{2})\/(\d{4})/.exec(meta) || [])[3] || '2026';
     const until = /Consumido[^"]*\(até (\d{1,2})\/(\d{1,2})\)/.exec(src) || /Usadas? até (\d{1,2})\/(\d{1,2})/.exec(src);
@@ -1050,23 +1195,22 @@ const Spot = (() => {
       if (d) x.demand = d.name;
     });
     const total = (/s\.kpis\s*=[^;]*?n:"(\d+(?:,\d+)?)h"[^;]*?n:"(\d+(?:,\d+)?)h"/.exec(src) || [])[2];
-    const lb = (() => { const m = /\bvar LB\s*=\s*(\[[^\]]*\])/.exec(src); try { return JSON.parse(m[1]); } catch (e) { return []; } })();
-    const ns = [...literalText(src, 'kpis').matchAll(/n:\s*"([^"]*)"\s*,\s*l:\s*(?:LB\[(\d+)\]|"([^"]*)")/g)];
-    const kpis = ns.map(k => ({ n: k[1], l: k[3] != null ? k[3] : (lb[Number(k[2])] || '') }));
+    const kpis = parseKpis(src);
     const full = { ref_date: (/(\d{2})\/(\d{2})\/(\d{4})/.exec(meta) || []).slice(1).reverse().join('-') || date, kpis,
       consumo: consumo.map(r => ({ d: r[0], h: r[1] })), chat: chat.map(r => ({ d: r[0], h: r[1] })),
       acoes: acoesRaw.map(r => ({ a: r[0], r: r[1], s: r[2], t: r[3] || '' })),
       decisoes: decisoes.map(r => ({ t: r[0], d: r[1] })), andamento: andamento.map(r => ({ t: r[0], d: r[1] })), previsao: previsao.map(r => ({ t: r[0], d: r[1] })), defs: defsRaw.map(r => ({ t: r[0], d: r[1] })) };
     ['titulo', 'meta', 'destaques', 'hConsumo', 'hChat', 'hDec', 'hAcoes', 'hAnd', 'hPrev', 'hDefs', 'totLbl1', 'totLbl2', 'pillChat', 'notaChat', 'notaPrev', 'rodape'].forEach(k => { full[k] = strProp(src, k); });
-    const ST = { 'Concluído': 'CONCLUIDO', Parcial: 'PARCIAL', 'A confirmar': 'A_CONFIRMAR', Pendente: 'PENDENTE', 'Em andamento': 'PARCIAL', Bloqueado: 'PENDENTE', Salesforce: 'PARCIAL', Apresentar: 'PARCIAL', Aguardando: 'PENDENTE' };
     const actions = [
-      ...acoesRaw.map(r => ({ kind: 'ACAO', description: r[0], responsible: r[1], status: ST[r[2]] || 'PENDENTE', note: r[3] || '' })),
+      ...acoesRaw.map(r => ({ kind: 'ACAO', description: r[0], responsible: r[1], status: ACT_ST[r[2]] || 'PENDENTE', note: r[3] || '' })),
       ...defsRaw.map(r => ({ kind: 'PENDENCIA', description: (r[0] + (r[1] ? ': ' + r[1] : '')).slice(0, 500), responsible: 'Momesso', status: 'PENDENTE', note: '' }))];
     return { date, hours, demands, actions, full, reportTotal: total ? num(total) : null };
   }
 
   function importDialog(rep, mode) {
     const isH = mode === 'horas';
+    if (isH && !rep.hours.length) throw new Error('Este relatório não traz tabela de horas e não encontrei horas no texto (ex.: “(deploy 2h, testes 0,5h)”). Lance os apontamentos manualmente.');
+    if (!isH && !rep.demands.length) throw new Error('Este relatório não traz a tabela de consumo por demanda, então não há demandas para importar. Cadastre-as na aba Demandas.');
     const dl = rep.demands.map((d, i) => `<tr><td><input type="checkbox" name="dc${i}" checked aria-label="Importar demanda"></td>
       <td class="strong">${esc(d.name)}<span class="small">${esc(d.next_step)}</span></td>
       <td><select name="ds${i}" aria-label="Situação">${opts(D_STATUS, d.status)}</select></td>
@@ -1077,6 +1221,7 @@ const Spot = (() => {
     const warn = rep.reportTotal != null && Math.abs(rep.reportTotal - total) > 0.01
       ? `<p class="hint late-txt full">Atenção: o consumo do relatório é ${h(rep.reportTotal)}, mas as linhas somam ${h(total)}. Confira antes de importar.</p>` : '';
     const body = isH ? `
+      ${rep.hoursFromText ? '<p class="hint late-txt full">Este relatório não tem tabela de horas: as linhas abaixo foram lidas do texto. Confira atividade e horas antes de importar.</p>' : ''}
       <p class="hint full">Revise o que será lançado. Horas já lançadas (mesma data, atividade e valor) são ignoradas. As horas são ligadas às demandas já cadastradas quando o nome bate; por isso importe as demandas antes, na aba Demandas.</p>
       <div class="field"><label for="imp-d">Data dos lançamentos</label><input id="imp-d" name="date" type="date" value="${clampDate(rep.date, st.data)}" min="${st.data.start_date}"${st.data.end_date ? ` max="${st.data.end_date}"` : ''} required></div>
       <div class="field"><label>Total de horas</label><div class="strong" style="padding:8px 0">${h(total)}</div></div>${warn}
@@ -1108,7 +1253,7 @@ const Spot = (() => {
       <td><select name="as${i}" aria-label="Situação">${opts(A_STATUS, a.status)}</select></td></tr>`).join('');
     if (!rep.actions.length) throw new Error('Não encontrei ações nem definições neste arquivo.');
     A().openDialog('Importar ações e pendências do relatório', `
-      <p class="hint full">Revise os itens. As ações vêm de “Ações do último comitê” e as pendências de “Definições necessárias da Momesso”. Itens com a mesma descrição são atualizados; os demais são criados.</p>
+      <p class="hint full">Revise os itens. As ações vêm da tabela de ações e as pendências das seções em destaque vermelho (ex.: “Definições necessárias” ou “Pendências com a Momesso”). Itens com a mesma descrição são atualizados; os demais são criados.</p>
       <div class="full"><div class="table-wrap"><table class="tbl"><thead><tr><th></th><th>Tipo</th><th>Descrição</th><th>Responsável</th><th>Situação</th></tr></thead><tbody>${rows}</tbody></table></div></div>`, async d => {
       const actions = rep.actions.map((a, i) => d['ac' + i] ? { ...a, status: d['as' + i] } : null).filter(Boolean);
       if (!actions.length) throw new Error('Marque ao menos um item.');
@@ -1124,7 +1269,8 @@ const Spot = (() => {
       <p class="hint full">O relatório será salvo na lista, com o mesmo conteúdo e a mesma organização do arquivo, sem usar IA. Depois você pode abrir, imprimir ou enviar por e-mail.</p>
       <div class="field full"><label for="ir-t">Título</label><input id="ir-t" name="titulo" maxlength="200" value="${esc(f.titulo)}" required></div>
       <div class="field"><label for="ir-d">Data de referência</label><input id="ir-d" name="ref_date" type="date" value="${esc(clampDate(f.ref_date, st.data))}" min="${st.data.start_date}"${st.data.end_date ? ` max="${st.data.end_date}"` : ''} required></div>
-      <div class="field"><label>Conteúdo</label><div class="small" style="padding:8px 0">${[count(f.kpis, 'indicadores'), count(f.consumo, 'linhas de consumo'), count(f.chat, 'alterações do chatbot'), count(f.decisoes, 'decisões'), count(f.acoes, 'ações'), count(f.andamento, 'em andamento'), count(f.previsao, 'previstas'), count(f.defs, 'definições')].join(' · ')}</div></div>
+      <div class="field"><label>Conteúdo</label><div class="small" style="padding:8px 0">${esc(f.sections ? [count(f.kpis, 'indicadores'), ...f.sections.map(s => `${s.title || 'Seção'} (${s.kind === 'acoes' ? f.acoes.length : s.items.length})`)].join(' · ')
+        : [count(f.kpis, 'indicadores'), count(f.consumo, 'linhas de consumo'), count(f.chat, 'alterações do chatbot'), count(f.decisoes, 'decisões'), count(f.acoes, 'ações'), count(f.andamento, 'em andamento'), count(f.previsao, 'previstas'), count(f.defs, 'definições')].join(' · '))}</div></div>
       <div class="field full"><label>Meta</label><div class="small">${esc(f.meta)}</div></div>`, async d => {
       const r = await api('POST', `spot/${st.id}/reports/import`, { ...f, titulo: d.titulo, ref_date: d.ref_date });
       A().toast('Relatório importado.');
@@ -1141,7 +1287,11 @@ const Spot = (() => {
         const f = inp.files[0];
         if (!f) return;
         if (f.size > 3 * 1024 * 1024) throw new Error('Arquivo grande demais para um relatório.');
-        const rep = parseReport(await f.text());
+        // arquivos salvos como Windows-1252 (acentos viram �) são relidos nessa codificação
+        const buf = await f.arrayBuffer();
+        let text = new TextDecoder('utf-8').decode(buf);
+        if (text.includes('�')) text = new TextDecoder('windows-1252').decode(buf);
+        const rep = parseReport(text);
         if (mode === 'acoes') actionsDialog(rep); else if (mode === 'relatorio') reportDialog(rep); else importDialog(rep, mode);
       } catch (e) { A().toast(e.message); }
       inp.remove();
