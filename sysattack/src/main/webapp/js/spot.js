@@ -557,7 +557,7 @@ const Spot = (() => {
     const host = document.getElementById('sp-body'), act = document.getElementById('sp-actions');
     if (!host) return;
     const b = (a, l, primary = true) => `<button class="btn ${primary ? 'btn-primary ' : ''}btn-sm" data-action="${a}">${l}</button>`;
-    act.innerHTML = locked() ? '' : { resumo: '', horas: closedScope() ? b('sp-new-hour', '+ Novo apontamento') : b('sp-import', 'Importar relatório (HTML)', false) + b('sp-new-hour', '+ Lançar horas'), escopo: b('sp-new-file', '+ Anexar arquivo do escopo'), financeiro: b('sp-new-invoice', '+ Lançar nota'), demandas: b('sp-import-demand', 'Importar relatório (HTML)', false) + b('sp-new-demand', '+ Nova demanda'), acoes: b('sp-import-action', 'Importar relatório (HTML)', false) + b('sp-new-action', '+ Nova ação / pendência'), tradicional: b('sp-new-manual', '+ Novo relatório'), relatorios: b('sp-import-report', 'Importar relatório (HTML)', false) + b('sp-new-report', '✦ Gerar relatório') }[st.tab];
+    act.innerHTML = locked() ? '' : { resumo: '', horas: closedScope() ? b('sp-new-hour', '+ Novo apontamento') : b('sp-import', 'Importar relatório (HTML)', false) + b('sp-new-hour', '+ Lançar horas'), escopo: b('sp-new-file', '+ Anexar arquivo do escopo'), financeiro: b('sp-new-invoice', '+ Lançar nota'), demandas: b('sp-import-demand', 'Importar relatório (HTML)', false) + b('sp-new-demand', '+ Nova demanda'), acoes: b('sp-import-action', 'Importar relatório (HTML)', false) + b('sp-new-action', '+ Nova ação / pendência'), tradicional: b('sp-new-manual', '+ Novo relatório'), relatorios: b('sp-import-report', 'Importar relatório (HTML)', false) + b('sp-new-model', 'Gerar no modelo do Status Report', false) + b('sp-new-report', '✦ Gerar relatório') }[st.tab];
     const id = st.id;
     if (evoMode() && st.tab !== 'acoes') { act.innerHTML = locked() || (st.tab !== 'demandas' && st.tab !== 'resumo') ? '' : b('sp-new-req', '+ Nova demanda'); return renderEvoTab(host); }
     if (st.tab === 'resumo') {
@@ -899,6 +899,21 @@ const Spot = (() => {
         setTimeout(() => openReport(r.id), 300);
       }, 'Gerar');
     return f;
+  }
+
+  /** Relatório no mesmo modelo dos Status Reports importados, montado com os dados do projeto (IA opcional para o texto). */
+  async function modelForm() {
+    const p = st.data, ai = await api('GET', 'ai-status').catch(() => ({ connected: false }));
+    A().openDialog('Gerar no modelo do Status Report', `
+      <div class="field"><label for="mrd">Data de referência</label><input id="mrd" name="ref_date" type="date" min="${p.start_date}" max="${p.end_date && p.end_date < todayIso() ? p.end_date : todayIso()}" value="${clampDate(todayIso(), p)}" required></div>
+      <div class="field"><label for="mrt">Título</label><input id="mrt" name="title" maxlength="200" value="Status Report · ${esc(p.name)}"></div>
+      <div class="field full"><label for="mru">Texto</label><select id="mru" name="use_ai"><option value="">Só com os dados do sistema (sem IA)</option>${ai.connected ? '<option value="1">Destaques e resumos escritos pela IA</option>' : ''}</select></div>
+      <p class="hint full">Usa o mesmo layout do Status Report importado: cartões, consumo de horas, demandas, ações e pendências. Os números vêm do SysAttack.${ai.connected ? '' : ' Sem IA conectada, o texto de destaque é montado só com os números.'}</p>`,
+      async d => {
+        const r = await api('POST', `spot/${st.id}/reports/generate`, { ref_date: d.ref_date, title: d.title, layout: 'modelo', use_ai: d.use_ai === '1' });
+        A().toast('Relatório gerado.');
+        setTimeout(() => openReport(r.id), 300);
+      }, 'Gerar');
   }
 
   async function openReport(id) {
@@ -1486,6 +1501,7 @@ const Spot = (() => {
       case 'sp-edit-action': actionForm(id); break;
       case 'sp-del-action': await del('spot/actions/' + id, 'Excluir este item?'); break;
       case 'sp-new-report': reportForm(); break;
+      case 'sp-new-model': modelForm(); break;
       case 'sp-open-report': await openReport(id); break;
       case 'sp-del-feature': {
         const f = (st.features || []).find(z => z.id === id), n = (st.requests || []).filter(r => r.feature_id === id).length, na = (st.ffiles || []).filter(z => z.feature_id === id).length;

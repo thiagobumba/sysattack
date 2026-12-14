@@ -1034,6 +1034,12 @@ final class SpotService {
 
         Map<String, Object> snap = SpotCalc.snapshot(p, ref);
         String data = GSON.toJson(snap);
+        boolean modelLayout = "modelo".equals(b.has("layout") && !b.get("layout").isJsonNull() ? b.get("layout").getAsString() : "");
+        boolean useAi = !modelLayout || (b.has("use_ai") && !b.get("use_ai").isJsonNull() && b.get("use_ai").getAsBoolean());
+        if (modelLayout && !useAi) { // modelo importado montado só com os dados do sistema
+            JsonObject built = ImportedReportHtml.normalize(SpotModelReport.build(snap, title, null));
+            return new Object[] {title, ref, GSON.toJson(built), "{}", "importado"};
+        }
         String userMsg = "DADOS (JSON):\n" + data + "\n\nINSTRUÇÕES ADICIONAIS DO USUÁRIO (opcionais; só sobre foco e estilo do texto, não alteram números nem as regras):\n"
                 + (extra.isEmpty() ? "(nenhuma)" : extra);
         String answer;
@@ -1043,6 +1049,10 @@ final class SpotService {
             throw new ApiException(e.status, e.getMessage());
         }
         Map<String, Object> narrative = normalizeNarrative(parseJsonObject(answer), demandIds(JsonParser.parseString(data).getAsJsonObject()));
+        if (modelLayout) { // modelo importado, com o texto redigido pela IA
+            JsonObject built = ImportedReportHtml.normalize(SpotModelReport.build(snap, title, GSON.toJsonTree(narrative).getAsJsonObject()));
+            return new Object[] {title, ref, GSON.toJson(built), "{}", "importado"};
+        }
         String label = AiConfig.availability().get("label").toString();
         return new Object[] {title, ref, data, GSON.toJson(narrative), label.substring(0, Math.min(80, label.length()))};
     }
