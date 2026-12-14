@@ -250,6 +250,7 @@
       { k: 'work', label: 'Tarefas e marcos', tabs: [['tasks', `Tarefas (${leaf})`, 'Lista e cadastro das tarefas do projeto.'], ['kanban', 'Quadro (Kanban)', 'Cartões por situação: arraste para mudar a situação da tarefa.'], ['marcos', `Marcos (${ms})`, 'Entregas e datas-chave do projeto.']] },
       { k: 'money', label: 'Financeiro e documentos', tabs: [['finance', `Financeiro (${p.fin_count})`, 'Notas fiscais e faturas lançadas no projeto.'], ['docs', `Documentos (${p.doc_count})`, 'Arquivos e anexos do projeto.']] },
       { k: 'quality', label: 'Mudanças', tabs: [['changes', 'Changes', 'Mudanças de escopo, prazo ou custo e seu impacto.']] },
+      { k: 'status', label: 'Status Project', tabs: [['status', 'Relatórios de status', 'Retrato do projeto (saúde, prazo, custo, marcos e tarefas) para imprimir em PDF ou enviar por e-mail.']] },
       ...(isAdmin() ? [{ k: 'auto', label: 'Automação', tabs: [['triggers', 'Gatilhos de e-mail', 'Regras que enviam e-mail automaticamente.']] }] : [])
     ];
     const tab = () => '';
@@ -292,7 +293,7 @@
     act.innerHTML = t === 'finance' ? btn('new-fin', '+ Nota fiscal', 'data-kind="NF_SERVICO"') + btn('new-fin', '+ Fatura', 'data-kind="FATURA"', false)
       : t === 'docs' ? btn('new-doc', '+ Adicionar documento')
       : t === 'changes' ? btn('rp-new-change', '+ Nova change')
-      : t === 'burndown' || t === 'pert' || t === 'prio' ? ''
+      : t === 'burndown' || t === 'pert' || t === 'prio' || t === 'status' ? ''
       : t === 'ishikawa' ? btn('ish-new', '+ Novo diagrama')
       : t === 'triggers' ? btn('em-new-rule', '+ Novo gatilho')
       : t === 'marcos' ? btn('new-milestone', '+ Novo marco')
@@ -311,6 +312,7 @@
     else if (t === 'docs') await renderDocs(host);
     else if (t === 'changes') await Rep.changesTab(host, view.projectId);
     else if (t === 'ishikawa') await Ish.tab(host, view.projectId);
+    else if (t === 'status') await Stat.tab(host, view.projectId);
     else if (t === 'triggers') await Mail.projectTab(host, view.projectId);
   }
 

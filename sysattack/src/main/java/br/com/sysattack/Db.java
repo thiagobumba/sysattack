@@ -27,7 +27,7 @@ public final class Db {
     private static String dataId = "";
     private static String h2Version = "";
     /** Versão do esquema: ao mudar, o arquivo do banco é copiado (pre-update) antes de qualquer migração. */
-    private static final int SCHEMA_VERSION = 59;
+    private static final int SCHEMA_VERSION = 60;
 
     private Db() {}
 
@@ -114,6 +114,19 @@ public final class Db {
                     + "status VARCHAR(20) NOT NULL DEFAULT 'A_FAZER',"
                     + "depends_on BIGINT REFERENCES tasks(id) ON DELETE SET NULL)");
             s.execute("CREATE INDEX IF NOT EXISTS idx_tasks_project ON tasks(project_id)");
+            // Status Project: retrato do estado do projeto (HTML/PDF/e-mail)
+            s.execute("CREATE TABLE IF NOT EXISTS project_reports ("
+                    + "id BIGINT AUTO_INCREMENT PRIMARY KEY,"
+                    + "project_id BIGINT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,"
+                    + "title VARCHAR(200) NOT NULL,"
+                    + "ref_date DATE NOT NULL,"
+                    + "snapshot VARCHAR(1000000) NOT NULL,"
+                    + "created_by VARCHAR(120) NOT NULL DEFAULT '',"
+                    + "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,"
+                    + "sent_at TIMESTAMP,"
+                    + "sent_to VARCHAR(1000),"
+                    + "sent_by VARCHAR(120))");
+            s.execute("CREATE INDEX IF NOT EXISTS idx_project_reports_project ON project_reports(project_id)");
             // evolução do esquema (idempotente): tarefas pai/filha, marcos, orçamento
             s.execute("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS parent_id BIGINT");
             s.execute("ALTER TABLE tasks ADD CONSTRAINT IF NOT EXISTS fk_tasks_parent FOREIGN KEY (parent_id) REFERENCES tasks(id) ON DELETE CASCADE");

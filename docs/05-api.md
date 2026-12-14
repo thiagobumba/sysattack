@@ -57,7 +57,7 @@ Visão geral da API JSON do SysAttack. A fonte da verdade é o código: `ApiServ
 | `GET/POST /finance` · `PUT/DELETE /finance/{id}` | Lançamentos financeiros |
 | `PUT/DELETE /documents/{id}` · `GET /documents/{id}/file` | Editar metadados, apagar, baixar/visualizar |
 | `GET /changes` · `DELETE /changes/{id}` | Changes (`GET /changes?project_id=`, com dados da tarefa ligada); a change é criada e editada pela **tarefa**: `POST/PUT /tasks` com `is_change` e `change` (`status`, `change_date`, `impact_days`, `impact_cost`, `requested_by`, `reason`, `link_id` para ligar uma change antiga). `is_change: false` tira a tarefa do fluxo de changes; sem o campo, nada muda |
-| `GET/POST /ishikawa` · `PUT/DELETE /ishikawa/{id}` | Diagramas (`GET /ishikawa?project_id=`) |
+| `GET /status-reports?project=` · `POST /status-reports` · `GET/DELETE /status-reports/{id}` · `GET …/html` · `POST …/send` | Status Project: listar, gerar (`{project_id, title}`), ver, excluir, prévia em HTML e enviar por e-mail (`to`, `cc`, `bcc`) || `GET/POST /ishikawa` · `PUT/DELETE /ishikawa/{id}` | Diagramas (`GET /ishikawa?project_id=`) |
 | `POST /ishikawa/{id}/causes` · `PUT/DELETE /ishikawa/causes/{id}` | Causas e subcausas |
 | `GET /reports` | Dados de Relatórios & Dashs |
 
