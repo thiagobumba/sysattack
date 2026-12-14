@@ -12,7 +12,7 @@ Banco **H2** embutido (arquivo `sysattack.mv.db` na pasta de dados). O esquema √
 | `recovery_codes` | `id`, `user_id`, `code_hash` |
 | `user_tokens` | `id`, `user_id`, `token_hash`, `expires_at`, `created_at` |
 | `login_tokens` | `id`, `user_id`, `token_hash` (SHA-256 do cookie `SA_LOGIN`), `expires_at` (renovado a cada uso, 30 dias), `last_used`, `created_at` |
-| `projects` | `id`, `name`, `scope`, `owner`, `status`, `start_date`, `end_date`, `created_at`, `budget`, `priority`, `company_goal` |
+| `project_reports` | `id`, `project_id` (exclui junto com o projeto), `title`, `ref_date`, `snapshot` (JSON no formato do relat√≥rio importado), `created_by`, `created_at`, `sent_at`, `sent_to`, `sent_by` | Status Project: retratos do projeto gerados e enviados || `projects` | `id`, `name`, `scope`, `owner`, `status`, `start_date`, `end_date`, `created_at`, `budget`, `priority`, `company_goal` |
 | `tasks` | `id`, `project_id`, `name`, `description`, `responsible`, `start_date`, `end_date`, `progress`, `status`, `depends_on`, `parent_id`, `is_milestone`, `is_important`, `completed_at` |
 | `finance_entries` | `id`, `project_id`, `kind`, `number`, `party`, `description`, `issue_date`, `due_date`, `amount`, `status`, `paid_date`, `created_at` |
 | `documents` | `id`, `project_id`, `title`, `category`, `description`, `file_name`, `stored_name`, `size`, `uploaded_by`, `uploaded_by_id`, `uploaded_at` |

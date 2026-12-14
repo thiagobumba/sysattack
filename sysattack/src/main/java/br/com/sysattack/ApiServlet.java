@@ -209,6 +209,7 @@ public class ApiServlet extends HttpServlet {
             case "changes": return ChangeService.handle(m, s, req, user);
             case "ishikawa": return IshikawaService.handle(m, s, req, user);
             case "reports": return ChangeService.reports(m);
+            case "status-reports": return ProjectReportService.handle(m, s, req, resp, user);
             case "spot": return SpotService.handle(m, s, req, resp, user);
             default: throw new ApiException(404, "Rota inexistente.");
         }
@@ -843,6 +844,8 @@ public class ApiServlet extends HttpServlet {
         if (parts.isEmpty()) return null;
         return "Não é possível excluir esta tarefa: " + String.join("; ", parts) + ".";
     }
+
+    static Map<String, Object> projectView(long id) throws SQLException { return projectOr404(id); }
 
     private static Map<String, Object> projectOr404(long id) throws SQLException {
         Map<String, Object> p = Db.one(PROJECT_SQL + " WHERE p.id = ?", id);

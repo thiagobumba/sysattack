@@ -50,7 +50,7 @@ Abaixo ficam as telas do projeto, organizadas em cinco áreas. Escolha a área n
 | Área | Telas |
 |---|---|
 | **Cronograma e gráficos** | Cronograma (Gantt) · Burndown · PERT / Caminho crítico · Prioridades (Eisenhower) · Ishikawa |
-| **Tarefas e marcos** | Tarefas · Marcos |
+| **Status Project** | Relatórios de status do projeto: gerar o retrato do dia, ver a prévia, salvar em PDF e enviar por e-mail || **Tarefas e marcos** | Tarefas · Marcos |
 | **Financeiro e documentos** | Financeiro · Documentos |
 | **Mudanças** | Changes |
 | **Automação** (administrador) | Gatilhos de e-mail |

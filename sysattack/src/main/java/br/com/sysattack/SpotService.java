@@ -437,7 +437,7 @@ final class SpotService {
         throw new ApiException(405, "Operação não suportada.");
     }
 
-    private static String normalizeRecipients(String raw) {
+    static String normalizeRecipients(String raw) {
         List<String> out = new ArrayList<>();
         for (String part : raw.split("[,;\\s]+")) {
             if (part.isBlank()) continue;

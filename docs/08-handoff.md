@@ -5,7 +5,7 @@ pendente. Escrito para que uma sessão nova do Claude Code (ou outra pessoa) ret
 trabalho sem precisar reler o histórico de conversas.
 
 **Última atualização:** 26/11/2026 · commit `ffba7f7` · branch `claude/dev` ·
-`?v=125` · `SCHEMA_VERSION = 59` · versão do produto **1.1.0 – Alpha**.
+`?v=126` · `SCHEMA_VERSION = 60` · versão do produto **1.1.0 – Alpha**.
 
 As regras de trabalho do dia a dia estão em [`../CLAUDE.md`](../CLAUDE.md) (lido
 automaticamente pelo Claude Code). Este documento é o contexto: o porquê de cada coisa.
@@ -128,7 +128,8 @@ Db  → H2 em arquivo; esquema criado e migrado no AppListener.contextInitialize
 | `EmailConfig` | 271 | Configuração de envio, modos de autenticação, assinatura, teste |
 | `Invites` | 261 | Convites, link de senha, `app.url`, `addressInfo`, `testAddress` |
 | `RememberMe` | 85 | Login persistente: cookie `SA_LOGIN`, tabela `login_tokens` |
-| `HealthCalc` | 215 | Saúde do projeto e EVM |
+| `ProjectReportService` | 220 | Status Project: relatório do estado atual do projeto (tabela `project_reports`, rotas `status-reports`, prévia, PDF e e-mail) |
+| `SpotModelReport` | 150 | Gera o relatório do Spot no layout do Status Report importado || `HealthCalc` | 215 | Saúde do projeto e EVM |
 | `Mailer` | 212 | Montagem e entrega da mensagem (SMTP ou Graph) |
 | `MailOAuth` | 177 | Token client-credentials, cache, leitura das claims, dicas de erro |
 | `EmailTriggers` | 154 | Gatilhos ("quando X → enviar para Y") e varredura de atraso |
@@ -197,7 +198,7 @@ infraestrutura (`app_meta`, `audit_log`).
 - Aumente `SCHEMA_VERSION`. Quando ela muda, `preUpdateCopy()` guarda uma cópia do
   arquivo do banco em `pre-update-*.mv.db` (as 5 últimas) **antes** de migrar.
 - Migrações recentes: **55** `external_rate`/`estimate_hours`/`effort_hours` ·
-  **56** `feature_seq` · **57** colunas de OAuth no e-mail · **58** colunas de assinatura · **59** tabela `login_tokens` (manter conectado).
+  **56** `feature_seq` · **57** colunas de OAuth no e-mail · **58** colunas de assinatura · **59** tabela `login_tokens` (manter conectado) · **60** tabela `project_reports` (Status Project).
 
 ### `Db.dataId()`
 
