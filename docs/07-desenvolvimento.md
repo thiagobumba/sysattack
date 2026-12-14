@@ -63,14 +63,22 @@ Use `Tip.attr('Título', ['linha', '• item', '# subtítulo', '= fórmula'])` n
 
 ## Fluxo de trabalho e versionamento
 
-- **Branches:** `claude/dev` é onde o trabalho do dia a dia é publicado; `main` guarda só versões publicadas.
+- **Branches** (resumo em [`CONTRIBUTING.md`](../CONTRIBUTING.md)):
+  - `main`: só versões oficiais; cada commit publicado tem a tag `vX.Y.Z`.
+  - `claude/dev`: integração (é a branch que o `atualizar.ps1` lê). Recebe `feature/*` e `bugfix/*` por pull request.
+  - `feature/<nome>`: uma funcionalidade. `bugfix/<nome>`: **um bug por branch**. Ambas nascem de `claude/dev` e voltam para ela com merge commit.
+  - `release/X.Y.Z`: preparação da versão (RCs, ajustes finais, `version.json`, CHANGELOG). Nasce de `claude/dev` e vai para `main`.
+  - `hotfix/<nome>`: correção urgente da versão oficial. Nasce de `main`, volta para `main` e para `claude/dev`.
 - **A cada mudança:**
-  1. Altere o código **e** a documentação em `docs/` quando o comportamento mudar.
-  2. Atualize o `CHANGELOG.md` na seção **Não publicado** (linguagem clara, o que mudou e por quê).
-  3. Aumente o número do cache `?v=NN` nos quatro HTML (`index`, `login`, `privacidade`, `definir-senha`) quando alterar `js/` ou `css/`.
-  4. Faça o commit e envie para `claude/dev`.
-- **Publicar uma versão:** atualize `sysattack/src/main/webapp/version.json` (`version`, `stage`, `released`) e o `CHANGELOG.md` (mova "Não publicado" para a versão), abra o pull request de `claude/dev` para `main`, faça o merge e crie a tag `v<versão>[-etapa]` (`v1.0.0-alpha`, `v1.0.0-beta`, `v1.0.0-rc`, `v1.0.1`) com a release no GitHub (pré-lançamento até a Oficial).
-- **Nomenclatura de versão:** `1.0.0 – Alpha` → `1.0.0 – Beta` → `1.0.0 – RC` → `1.0.1 – Oficial`. A fonte da verdade é o `version.json`; o rodapé do menu e a tela de login leem esse arquivo.
+  1. Crie a branch (`feature/*` ou `bugfix/*`) a partir de `claude/dev`.
+  2. Altere o código **e** a documentação em `docs/` quando o comportamento mudar.
+  3. Atualize o `CHANGELOG.md` na seção **Não publicado** (linguagem clara, o que mudou e por quê).
+  4. Aumente o número do cache `?v=NN` nos quatro HTML (`index`, `login`, `privacidade`, `definir-senha`) quando alterar `js/` ou `css/`.
+  5. Faça o commit, envie a branch e abra o pull request para `claude/dev` (modelo em `.github/pull_request_template.md`).
+- **Release candidates:** com o escopo fechado, crie `release/X.Y.Z` a partir de `claude/dev`. Só entram correções. Cada rodada de testes ganha a tag `vX.Y.Z-rc.N` (pré-lançamento no GitHub com o `.war`) e o `stage` do `version.json` fica `RC`.
+- **Publicar a versão final:** ajuste `sysattack/src/main/webapp/version.json` (`version`, `stage: "Oficial"`, `released`), mova "Não publicado" do `CHANGELOG.md` para a versão, abra o pull request `release/X.Y.Z` → `main`, mescle, crie a tag `vX.Y.Z` e a release no GitHub com os dois `.war` (Tomcat 9 e Tomcat 10/11). Depois mescle `main` de volta em `claude/dev`.
+- **Hotfix:** `hotfix/<nome>` a partir de `main`, pull request para `main`, tag `vX.Y.Z+1` e merge também em `claude/dev`.
+- **Nomenclatura de versão:** `MAIOR.MENOR.CORREÇÃO`. Etapas: `1.2.0 – Alpha` → `Beta` → `RC` → `Oficial`. Tags: `v1.2.0-alpha`, `v1.2.0-beta`, `v1.2.0-rc.1`, `v1.2.0`. A fonte da verdade é o `version.json`; o rodapé do menu e a tela de login leem esse arquivo.
 
 ## Como adicionar uma funcionalidade (roteiro)
 

@@ -158,6 +158,5 @@ Menu **Relatórios & Dashs** (todos os usuários; projetos spot não entram). Fi
 ## Versões e git
 
 - **Nomenclatura:** `1.0.0 - Alpha` → `1.0.0 - Beta` → `1.0.0 - RC` → `1.0.1 - Oficial`. A fonte da verdade é `sysattack/src/main/webapp/version.json` (`version` e `stage`); o rodapé do menu e a tela de login mostram esse valor sem precisar mexer em mais nada.
-- **Branches:** `main` guarda só versões publicadas; o trabalho do dia a dia vai para `claude/dev`.
-- **Publicar uma versão:** atualizar `version.json` e o `CHANGELOG.md`, abrir o pull request de `claude/dev` para `main`, fazer o merge e criar a tag `v<versão>[-etapa]` (ex.: `v1.0.0-alpha`, `v1.0.0-beta`, `v1.0.0-rc`, `v1.0.1`) com uma release no GitHub (pré-lançamento até a Oficial).
+- **Branches e releases:** `main` (só versões oficiais, com tag `vX.Y.Z`), `claude/dev` (integração), `feature/*` e `bugfix/*` (um bug por branch), `release/X.Y.Z` (RCs `vX.Y.Z-rc.N` até a final) e `hotfix/*`. Fluxo completo em [`CONTRIBUTING.md`](../CONTRIBUTING.md) e em `docs/07-desenvolvimento.md`.
 - Histórico das versões em `CHANGELOG.md`.
