@@ -84,7 +84,7 @@ Visão geral da API JSON do SysAttack. A fonte da verdade é o código: `ApiServ
 | `GET/POST /spot/{id}/files` | Arquivos do projeto |
 | `GET /spot/{id}/audit` | Histórico de alterações |
 | `POST /spot/{id}/import` | Importar Status Report (HTML), com prévia |
-| `GET /spot/{id}/reports` · `POST …/reports/generate` · `…/import` · `…/manual` · `…/reports/{rid}/send` | Relatórios: listar, gerar com Claude, importar, criar manual, enviar por e-mail |
+| `GET /spot/{id}/reports` · `POST …/reports/generate` · `…/import` · `…/manual` · `…/reports/{rid}/send` | Relatórios: listar, gerar com Claude, importar, criar manual, enviar por e-mail. Em `generate`, `layout: "modelo"` gera no layout do Status Report importado (`use_ai: true` para o texto pela IA) |
 
 ## Administração (somente administrador, salvo indicação)
 
