@@ -5,7 +5,7 @@ Etapas: **Alpha** → **Beta** → **RC** (release candidate) → **Oficial**. A
 
 ## Não publicado
 
-_Nada ainda. As mudanças depois da 1.1.0 entram aqui._
+- **Fluxo git estruturado.** Nova página `CONTRIBUTING.md` e atualização de `docs/07-desenvolvimento.md`: `main` (só versões oficiais, com tag), `claude/dev` (integração), `feature/*`, `bugfix/*` (um bug por branch), `release/X.Y.Z` com release candidates (`vX.Y.Z-rc.N`) até a versão final, e `hotfix/*`. Entram também o modelo de pull request e os modelos de issue (bug e funcionalidade) em `.github/`. Impacto: só organização; nada muda no sistema.
 
 ## 1.1.0 - Oficial (14/12/2026)
 
