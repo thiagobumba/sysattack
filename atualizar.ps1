@@ -1,4 +1,4 @@
-# Atualiza o SysAttack na sua máquina: traz a branch do GitHub, apaga a pasta target e gera o .war novo.
+﻿# Atualiza o SysAttack na sua máquina: traz a branch do GitHub, apaga a pasta target e gera o .war novo.
 #
 # Uso (PowerShell, na pasta do repositório):
 #   .\atualizar.ps1 claude/relatorios          atualiza uma vez
@@ -11,8 +11,15 @@ Set-Location $PSScriptRoot
 
 function Atualizar {
     git fetch origin
+    if ($LASTEXITCODE -ne 0) { throw "git fetch falhou." }
     git checkout $Branch
+    if ($LASTEXITCODE -ne 0) { throw "git checkout $Branch falhou." }
     git pull origin $Branch
+    if ($LASTEXITCODE -ne 0) {
+        throw "git pull falhou (provavelmente alterações locais em arquivos do projeto). NÃO vou gerar o .war com código antigo. Veja 'git status'; para descartar as alterações locais e igualar ao GitHub: git reset --hard origin/$Branch"
+    }
+    $local = (git rev-parse HEAD).Trim(); $remoto = (git rev-parse "origin/$Branch").Trim()
+    if ($local -ne $remoto) { throw "O código local ($($local.Substring(0,8))) não está igual ao GitHub ($($remoto.Substring(0,8))). Resolva com: git reset --hard origin/$Branch" }
     git log --oneline -3
 
     $app = Join-Path $PSScriptRoot "sysattack"
@@ -35,17 +42,33 @@ if (-not $Watch) { return }
 Write-Host ""
 Write-Host "Modo vigia: verificando '$Branch' a cada $IntervaloSegundos s. Ctrl+C para parar." -ForegroundColor Cyan
 $ultimo = (git rev-parse HEAD).Trim()
-while ($true) {
-    Start-Sleep -Seconds $IntervaloSegundos
-    try {
-        git fetch origin --quiet
-        $remoto = (git rev-parse "origin/$Branch").Trim()
-        if ($remoto -ne $ultimo) {
-            Write-Host "[$(Get-Date -Format HH:mm:ss)] Novo commit em $Branch. Atualizando..." -ForegroundColor Yellow
-            Atualizar
-            $ultimo = (git rev-parse HEAD).Trim()
+$log = Join-Path $PSScriptRoot "atualizar.log"
+function Log($msg, $cor = "Gray") {
+    $linha = "[$(Get-Date -Format 'dd/MM HH:mm:ss')] $msg"
+    Write-Host $linha -ForegroundColor $cor
+    try { Add-Content -Path $log -Value $linha -Encoding UTF8 } catch { }
+}
+$ticks = 0
+try {
+    while ($true) {
+        Start-Sleep -Seconds $IntervaloSegundos
+        $ticks++
+        try {
+            git fetch origin --quiet
+            $remoto = (git rev-parse "origin/$Branch").Trim()
+            if ($remoto -ne $ultimo) {
+                Log "Novo commit em $Branch ($($remoto.Substring(0,8))). Atualizando..." "Yellow"
+                Atualizar
+                $ultimo = (git rev-parse HEAD).Trim()
+                Log "Concluído em $($ultimo.Substring(0,8)). Troque o .war no Tomcat." "Green"
+                [console]::Beep(880, 300)
+            } elseif ($ticks % 10 -eq 0) {
+                Log "Vigiando ${Branch}: sem novidades (versão $($ultimo.Substring(0,8)))."
+            }
+        } catch {
+            Log "Falha: $($_.Exception.Message)" "Red"
         }
-    } catch {
-        Write-Host "[$(Get-Date -Format HH:mm:ss)] Falha: $($_.Exception.Message)" -ForegroundColor Red
     }
+} finally {
+    Log "Modo vigia ENCERRADO (janela fechada, Ctrl+C ou erro)." "Yellow"
 }

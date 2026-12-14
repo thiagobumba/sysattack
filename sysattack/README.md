@@ -1,5 +1,7 @@
 # SysAttack — gestão de projetos
 
+> Documentação completa (guia do usuário, funcionalidades, API, modelo de dados e desenvolvimento) em [`../docs`](../docs/README.md).
+
 Java (Servlets) + H2 embutido (arquivo local) + HTML/CSS/JS puro.
 
 ## 1. Descubra a versão do seu Tomcat
@@ -40,6 +42,12 @@ smtp.user=sysattack@suaempresa.com.br
 smtp.password=SENHA_OU_SENHA_DE_APLICATIVO
 smtp.from=sysattack@suaempresa.com.br
 ```
+Novos usuários recebem um e-mail de boas-vindas com um link para criar a senha. Para o endereço do sistema aparecer correto no e-mail, informe a URL pública:
+`app.url=https://sysattack.suaempresa.com.br` (também aceito: `-Dsysattack.url=` ou a variável `SYSATTACK_URL`). O texto das políticas de uso do e-mail fica em `Invites.java`; revise-o com o jurídico/TI.
+Cada pessoa pode ativar a **verificação em duas etapas** em Usuários > Segurança da conta; o administrador pode exigi-la na edição do usuário.
+
+O endereço do sistema (`app.url`) já vem **embutido no .war**, em `src/main/resources/config.properties` (vira `WEB-INF/classes/config.properties`): não precisa copiar nada para a pasta de dados. O `config.properties` da pasta de dados, se existir, tem prioridade e deve ser usado para senhas (nunca coloque senha no arquivo do projeto, que vai para o git). Modelo completo, com SMTP e backups: `config.exemplo.properties`.
+
 Para **testar sem e-mail**, use somente `smtp.dev=true` (o código aparece no log do Tomcat — não use em produção).
 
 ## 5. Funcionalidades
@@ -67,12 +75,45 @@ Menu **Configurações IA Agent** (somente administrador): conecta e desconecta 
   `-Dhttps.proxyHost=SEU_PROXY -Dhttps.proxyPort=PORTA`.
 - O uso é cobrado na conta do Console (separado de assinaturas do Claude.ai).
 
-## Dados
-Pasta `~/.sysattack/` (banco `sysattack.mv.db` e arquivos em `docs/`). Mude com `-Dsysattack.data=C:\dados\sysattack`.
-**Faça backup dessa pasta.** Para recomeçar do zero, pare o Tomcat e apague-a.
+## Dados e backups
+
+**Onde ficam.** Defina um caminho fixo, fora do perfil do usuário, para o banco não "mudar" se a conta do serviço do Tomcat mudar:
+`-Dsysattack.data=C:\dados\sysattack` (ou variável de ambiente `SYSATTACK_DATA`). Sem isso o padrão é `~/.sysattack`.
+A tela **Segurança e dados** mostra qual pasta está em uso e avisa se algo estiver arriscado.
+
+Conteúdo da pasta: `sysattack.mv.db` (banco), `docs/` (documentos), `ai.key` (chave que criptografa a chave do Claude e a senha do SMTP), `config.properties`.
+Notas fiscais e arquivos dos projetos Spot ficam dentro do banco.
+
+**Backup automático.** Todo dia às 02:00 (e logo após o Tomcat subir, se o último tem mais de 26 h), mais um clique em "Fazer backup agora". Cada backup é **um arquivo**
+`sysattack-AAAAMMDD-HHMMSS-<tipo>.zip` com: `manifest.json`, `database/physical.zip` (cópia consistente feita com o sistema em uso), `database/script.sql.zip`
+(texto SQL, serve para migrar de versão do H2), `files/docs/*` e `config/*` (ai.key e config.properties). Ao terminar ele é **verificado** (CRC do zip + abertura do banco copiado
+lendo todas as tabelas) e recebe um `.sha256`. O histórico fica em `backup-history.jsonl` e na tela.
+Retenção: 1 por dia (14 dias), 1 por semana (8), 1 por mês (12), manuais por 90 dias; os 3 mais novos nunca são apagados.
+Antes de atualizar o sistema para uma versão com esquema novo, o arquivo do banco também é copiado para `pre-update-*.mv.db` (guarda as 5 últimas).
+
+**Para proteger de verdade (recomendado):**
+1. `backup.dir` (ou `-Dsysattack.backup=D:\backups\sysattack`): outro disco que não o do banco.
+2. `backup.mirror` (ou `-Dsysattack.backup.mirror=\\servidor\backups\sysattack`): segunda cópia em outra máquina/rede/nuvem sincronizada. Também pode ser definido em `config.properties` na pasta de dados.
+3. O backup contém a `ai.key`: trate-o como confidencial (acesso restrito à pasta; disco do servidor criptografado, ex.: BitLocker).
+4. Teste a restauração em outra pasta de vez em quando (a tela tem o botão **Verificar** para checar a integridade).
+
+**Importar um backup** (é assim que se instala em outro local): em *Segurança e dados* → **Importar backup**, envie o `.zip`. Ele é conferido na hora e, se passar, a troca do banco, dos documentos e da `ai.key` acontece no **próximo início do Tomcat**, antes de o banco abrir. O `config.properties` é opcional. O que existia vai para `antes-da-restauracao-<data>` na pasta de dados; se a troca falhar, é desfeita. Depois do reinício, entre com um usuário do backup.
+
+**Restaurar** (Tomcat parado): `.\restaurar-backup.ps1 -Backup D:\backups\sysattack\sysattack-20261106-020000-auto.zip -Dados C:\dados\sysattack`.
+O script confere o SHA-256, guarda o que existe hoje em `<dados>.antes-da-restauracao-<data>` e restaura banco, documentos e configuração.
+Alternativa manual: extraia `database/script.sql.zip` e rode `java -cp h2-2.2.224.jar org.h2.tools.RunScript -url jdbc:h2:file:<pasta>/sysattack -user sa -script script.sql -options compression zip`.
+
+**Segurança.** Veja `SEGURANCA.md`. Para recomeçar do zero, pare o Tomcat e apague a pasta de dados (e o arquivo `.initialized`, senão o primeiro acesso é recusado de propósito).
+
+## Importar cronograma do Microsoft Project
+No projeto (abas Cronograma ou Tarefas) clique em **Importar do Project** e envie o `.mpp` (Project 2010 ou mais novo) ou o XML do Project
+(Arquivo > Salvar como > XML). A tela mostra o que seria criado, com uma caixa por linha; só depois de **Importar** algo é gravado.
+Regras: o nível escolhido vira tarefa principal e o que está abaixo vira subtarefa (o SysAttack tem 2 níveis); marcos viram marcos;
+datas são só o dia; a predecessora importada é a primeira da lista (o SysAttack guarda uma por tarefa). Não importa responsáveis nem calendários.
+Código: `ProjectFileReader.java` (leitor) e `js/mpp.js` (tela). Para outras versões do Project, prefira o XML.
 
 ## Estrutura
-- `src/main/java/br/com/sysattack` — `ApiServlet` (API JSON), `Db`, `Auth`, `Mailer`, `AiConfig`, `TaskRules`, `AppListener`
+- `src/main/java/br/com/sysattack` — `ApiServlet` (API JSON), `Db`, `BackupService`, `Auth`, `Audit`, `SecurityFilter`, `Mailer`, `AiConfig`, `TaskRules`, `AppListener`
 - `src/main/webapp` — `login.html`, `index.html`, `css/`, `js/`, `img/`, `favicon.ico`
 
 ## Projetos Spot
