@@ -1058,7 +1058,35 @@ const Spot = (() => {
         got.forEach(g => { const k = norm(g.activity) + '|' + g.hours; if (!seen.has(k)) { seen.add(k); out.push({ ...g, front: '', demand: '' }); } });
       }
     });
+    if (!out.length) { const l = hoursFromList(texts, year); if (l.hours.length) return l; }
     return { hours: out, date, total };
+  }
+
+  /**
+   * Horas em lista no texto: “31h usadas até 17/12, com saldo de 24h de 55h: deploy de Projetos 12h; ajustes na homologação de
+   * Projetos 4,5h e de Serviços e Peças 3,5h; gestão 0,5h”. Só vale se as linhas somarem o total informado (“31h usadas”).
+   */
+  function hoursFromList(texts, year) {
+    for (const txt of texts) {
+      const m = /^\s*(\d+(?:,\d+)?)\s*h\s+(?:usad|consumid|apontad)([^:]*):\s*(.+)$/i.exec(String(txt || ''));
+      if (!m) continue;
+      const total = num(m[1]), until = /até (\d{1,2})\/(\d{1,2})/.exec(m[2]), got = [];
+      for (const piece of m[3].split(';')) {
+        const p = piece.replace(/\([^)]*\)/g, ' '), re = /(\d+(?:,\d+)?)\s*h\b/g;
+        let pos = 0, x, prev = null;
+        while ((x = re.exec(p))) {
+          let d = p.slice(pos, x.index).trim().replace(/^(?:,|e)\s+/, '').trim();
+          pos = x.index + x[0].length;
+          if (!d) continue;
+          if (/^de\s/.test(d) && prev) { const i = prev.lastIndexOf(' de '); if (i > 0) d = prev.slice(0, i) + ' ' + d; }
+          prev = d;
+          got.push({ activity: d.charAt(0).toUpperCase() + d.slice(1), hours: num(x[1]), front: '', demand: d.charAt(0).toUpperCase() + d.slice(1) });
+        }
+      }
+      if (got.length >= 2 && Math.abs(got.reduce((a, g) => a + g.hours, 0) - total) < 0.01)
+        return { hours: got, total, list: true, date: until ? `${year}-${until[2].padStart(2, '0')}-${until[1].padStart(2, '0')}` : '' };
+    }
+    return { hours: [], date: '', total: null };
   }
 
   /**
@@ -1078,6 +1106,11 @@ const Spot = (() => {
       const title = hk ? strProp(src, hk.dataset.k) : '';
       const red = sec.classList.contains('r'), col2 = !!sec.closest('.g2');
       const raw = literalArray(src, el.id);
+      if (el.id === 'crono') { // cronograma: período x duas frentes (com situação), em vez de lista tema/detalhe
+        const rows = raw.filter(Array.isArray).map(r => ({ p: String(r[0] ?? ''), sa: String(r[1] ?? ''), ta: String(r[2] ?? ''), sb: String(r[3] ?? ''), tb: String(r[4] ?? ''), full: !!Number(r[5]) })).filter(r => r.p || r.ta || r.tb);
+        if (rows.length) sections.push({ kind: 'crono', title, red, col2: false, items: [], rows, colA: strProp(src, 'colA'), colB: strProp(src, 'colB'), note: strProp(src, 'notaCrono') });
+        return;
+      }
       if (el.id === 'acoes') { acoesRaw = raw; hAcoes = title; sections.push({ kind: 'acoes', title, red, col2, items: [] }); return; }
       const items = raw.map(r => Array.isArray(r) ? { t: String(r[0] ?? ''), d: String(r[1] ?? '') } : { t: String(r.t ?? ''), d: String(r.d ?? '') }).filter(r => r.t || r.d);
       if (!items.length) return;
@@ -1096,7 +1129,7 @@ const Spot = (() => {
     const groupOf = t => { const m = /^([^:]{3,80}):\s*\S/.exec(t); return (m ? m[1] : String(t).replace(/\s*\([^)]*\)\s*$/, '')).trim(); };
     const hours = tableHours.length ? tableHours.map(r => ({ activity: r.t, hours: num(r.d), front: /:/.test(r.t) ? groupOf(r.t) : '', demand: groupOf(r.t) })) : fromText.hours;
     const demands = [];
-    if (tableHours.length) {
+    if (tableHours.length || fromText.list) {
       const seen = new Map();
       hours.forEach(x => { const e = seen.get(x.demand) || { n: 0, h: 0 }; e.n++; e.h += x.hours; seen.set(x.demand, e); });
       seen.forEach((e, name) => demands.push({ name, next_step: `${String(e.h.toFixed(1)).replace('.', ',')}h apontadas no mês (${e.n} lançamento${e.n > 1 ? 's' : ''})`, status: demandStatus(name, 'EM_ANDAMENTO'), approved: 0, notes: '' }));
@@ -1284,10 +1317,17 @@ const Spot = (() => {
       <p class="hint full">O relatório será salvo na lista, com o mesmo conteúdo e a mesma organização do arquivo, sem usar IA. Depois você pode abrir, imprimir ou enviar por e-mail.</p>
       <div class="field full"><label for="ir-t">Título</label><input id="ir-t" name="titulo" maxlength="200" value="${esc(f.titulo)}" required></div>
       <div class="field"><label for="ir-d">Data de referência</label><input id="ir-d" name="ref_date" type="date" value="${esc(clampDate(f.ref_date, st.data))}" min="${st.data.start_date}"${st.data.end_date ? ` max="${st.data.end_date}"` : ''} required></div>
-      <div class="field"><label>Conteúdo</label><div class="small" style="padding:8px 0">${esc(f.sections ? [count(f.kpis, 'indicadores'), ...f.sections.map(s => `${s.title || 'Seção'} (${s.kind === 'acoes' ? f.acoes.length : s.items.length})`)].join(' · ')
-        : [count(f.kpis, 'indicadores'), count(f.consumo, 'linhas de consumo'), count(f.chat, 'alterações do chatbot'), count(f.decisoes, 'decisões'), count(f.acoes, 'ações'), count(f.andamento, 'em andamento'), count(f.previsao, 'previstas'), count(f.defs, 'definições')].join(' · '))}</div></div>
+      ${f.sections ? `<div class="field full"><label>O que importar (desmarque para retirar do relatório)</label>
+        ${f.sections.map((s, i) => `<label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" name="sc${i}" checked> ${esc(s.title || 'Seção')} <span class="small">(${s.kind === 'acoes' ? f.acoes.length : s.kind === 'crono' ? s.rows.length : s.items.length} linhas)</span></label>`).join('')}</div>` : ''}
+      <div class="field"><label>Conteúdo</label><div class="small" style="padding:8px 0">${esc(f.sections ? count(f.kpis, 'indicadores') : [count(f.kpis, 'indicadores'), count(f.consumo, 'linhas de consumo'), count(f.chat, 'alterações do chatbot'), count(f.decisoes, 'decisões'), count(f.acoes, 'ações'), count(f.andamento, 'em andamento'), count(f.previsao, 'previstas'), count(f.defs, 'definições')].join(' · '))}</div></div>
       <div class="field full"><label>Meta</label><div class="small">${esc(f.meta)}</div></div>`, async d => {
-      const r = await api('POST', `spot/${st.id}/reports/import`, { ...f, titulo: d.titulo, ref_date: d.ref_date });
+      const out = { ...f, titulo: d.titulo, ref_date: d.ref_date };
+      if (f.sections) {
+        out.sections = f.sections.filter((s, i) => d['sc' + i]);
+        if (!out.sections.length) throw new Error('Marque ao menos uma seção.');
+        if (!out.sections.some(s => s.kind === 'acoes')) out.acoes = [];
+      }
+      const r = await api('POST', `spot/${st.id}/reports/import`, out);
       A().toast('Relatório importado.');
       setTimeout(() => openReport(r.id), 300);
     }, 'Importar');

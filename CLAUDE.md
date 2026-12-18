@@ -57,8 +57,8 @@ Nenhuma alteração é considerada pronta sem estes seis passos:
    "`SCHEMA_VERSION` (atualmente **N**)").
 4. **Cache do front-end**: se mexeu em `js/` ou `css/`, aumente o `?v=NN` nos **quatro**
    HTML: `index.html`, `login.html`, `privacidade.html`, `definir-senha.html`.
-   **Versão atual: `?v=126`.**
-5. **Commit e push na branch `claude/dev`** (é a única branch de trabalho), terminando
+   **Versão atual: `?v=127`.**
+5. **Commit e push numa branch própria** (`feature/<nome>` ou `bugfix/<nome>`, **um bug por branch**, criada a partir de `claude/dev`) e pull request para `claude/dev`. Versões: `release/X.Y.Z` → RCs `vX.Y.Z-rc.N` → `main` com tag `vX.Y.Z` (veja `CONTRIBUTING.md`). Terminando
    a mensagem com:
    ```
    Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
