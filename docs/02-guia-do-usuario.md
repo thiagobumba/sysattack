@@ -141,6 +141,7 @@ Menu **Projetos Spot**. A lista tem guias **Contrato** (recorrentes), **Escopo f
 - **Projeto encerrado:** só o administrador altera, com justificativa (mín. 10 caracteres) registrada no histórico.
 - **Gerar no modelo do Status Report:** na aba **Relatórios com IA**, monta o relatório no mesmo layout dos Status Reports importados, com os dados do projeto. Escolha entre só os números do sistema ou o texto escrito pela IA (se houver uma conectada).
 - **Importar Status Report da Fábrica (HTML):** com prévia para revisão, nas abas de apontamentos, demandas e ações. Aceita os modelos novos do relatório (sem a tabela de consumo): as seções são importadas como estão. Se o relatório não tiver tabela de horas, o sistema procura as horas no texto (ex.: "8,5h usadas até 09/12 (deploy 2h, testes 0,5h)") e mostra um aviso para você conferir antes de lançar; sem tabela de consumo não há demandas para importar.
+- Importar Status Report: o **cronograma** (período x frentes, com situação) agora vem como tabela e não quebra mais em lista; ao importar o relatório completo você marca quais seções entram e retira as outras; e as horas escritas em lista no texto (“31h usadas: deploy 12h; ajustes 4,5h e de … 3,5h”) viram apontamentos e demandas, desde que somem o total informado.
 - **Relatórios:** o texto é gerado pelo Claude a partir dos números calculados pelo sistema, pode ser editado, enviado por e-mail (Para, CC, CCO, separados por `;`) ou impresso/salvo em PDF.
 
 ## Administração

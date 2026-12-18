@@ -5,6 +5,7 @@ Etapas: **Alpha** → **Beta** → **RC** (release candidate) → **Oficial**. A
 
 ## Não publicado
 
+- **Corrigido: importação do Status Report (cronograma e horas).** O cronograma do plano de recuperação chegava quebrado (só a data e a situação, numa lista); agora é importado e exibido como tabela (período, duas frentes com situação, eventos de linha inteira e observação). Na janela "Importar relatório completo" cada seção tem uma caixa para importar ou retirar. As horas citadas no texto em lista ("31h usadas até 17/12: deploy 12h; ajustes 4,5h e de Serviços e Peças 3,5h; …") agora são lidas como apontamentos e demandas, quando as linhas somam o total informado. Impacto: só a importação; relatórios já importados não mudam.
 - **Fluxo git estruturado.** Nova página `CONTRIBUTING.md` e atualização de `docs/07-desenvolvimento.md`: `main` (só versões oficiais, com tag), `claude/dev` (integração), `feature/*`, `bugfix/*` (um bug por branch), `release/X.Y.Z` com release candidates (`vX.Y.Z-rc.N`) até a versão final, e `hotfix/*`. Entram também o modelo de pull request e os modelos de issue (bug e funcionalidade) em `.github/`. Impacto: só organização; nada muda no sistema.
 
 ## 1.1.0 - Oficial (14/12/2026)

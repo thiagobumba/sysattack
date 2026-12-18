@@ -5,7 +5,7 @@ pendente. Escrito para que uma sessão nova do Claude Code (ou outra pessoa) ret
 trabalho sem precisar reler o histórico de conversas.
 
 **Última atualização:** 26/11/2026 · commit `ffba7f7` · branch `claude/dev` ·
-`?v=126` · `SCHEMA_VERSION = 60` · versão do produto **1.1.0 – Oficial**.
+`?v=127` · `SCHEMA_VERSION = 60` · versão do produto **1.1.0 – Oficial**.
 
 As regras de trabalho do dia a dia estão em [`../CLAUDE.md`](../CLAUDE.md) (lido
 automaticamente pelo Claude Code). Este documento é o contexto: o porquê de cada coisa.

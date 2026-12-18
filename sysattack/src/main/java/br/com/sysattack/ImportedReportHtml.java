@@ -67,7 +67,7 @@ final class ImportedReportHtml {
             if (!e.isJsonObject()) continue;
             JsonObject sIn = e.getAsJsonObject(), sOut = new JsonObject();
             String kind = str(sIn, "kind");
-            sOut.addProperty("kind", kind.equals("acoes") || kind.equals("hours") ? kind : "list");
+            sOut.addProperty("kind", kind.equals("acoes") || kind.equals("hours") || kind.equals("crono") ? kind : "list");
             sOut.addProperty("head", str(sIn, "head"));
             sOut.addProperty("title", str(sIn, "title"));
             sOut.addProperty("red", bool(sIn, "red"));
@@ -82,6 +82,21 @@ final class ImportedReportHtml {
                 outI.add(x);
             }
             sOut.add("items", outI);
+            if (kind.equals("crono")) { // cronograma: linhas período x duas frentes, com situação (pílula)
+                sOut.addProperty("colA", str(sIn, "colA"));
+                sOut.addProperty("colB", str(sIn, "colB"));
+                sOut.addProperty("note", str(sIn, "note"));
+                JsonArray rowsIn = arr(sIn, "rows"), rowsOut = new JsonArray();
+                if (rowsIn.size() > 60) throw new ApiServlet.ApiException(400, "Relatório com linhas demais em “" + str(sIn, "title") + "”.");
+                for (JsonElement it : rowsIn) {
+                    if (!it.isJsonObject()) continue;
+                    JsonObject ri = it.getAsJsonObject(), ro = new JsonObject();
+                    for (String k : new String[] {"p", "sa", "ta", "sb", "tb"}) ro.addProperty(k, str(ri, k));
+                    ro.addProperty("full", bool(ri, "full"));
+                    rowsOut.add(ro);
+                }
+                sOut.add("rows", rowsOut);
+            }
             outS.add(sOut);
         }
         if (outS.size() > 0) o.add("sections", outS);
@@ -251,6 +266,37 @@ final class ImportedReportHtml {
         return t.toString();
     }
 
+    private static String cronoCell(String status, String text) {
+        String pill = status.isEmpty() ? "" : pillHtml(status, pill(status));
+        if (pill.isEmpty() && text.isEmpty()) return "";
+        return "<table" + T0 + "><tr>" + (pill.isEmpty() ? "" : "<td valign=\"top\" style=\"padding-right:6px\">" + pill + "</td>")
+                + (text.isEmpty() ? "" : "<td valign=\"top\" style=\"font-size:13.5px\">" + h(text) + "</td>") + "</tr></table>";
+    }
+
+    /** Cronograma: período, duas frentes (com situação) e linhas de evento que ocupam as duas colunas. */
+    private static String cronoTable(JsonObject s) {
+        String a = str(s, "colA").isEmpty() ? "Frente 1" : str(s, "colA"), b2 = str(s, "colB").isEmpty() ? "Frente 2" : str(s, "colB");
+        StringBuilder t = new StringBuilder(title(str(s, "title"), INK))
+                .append("<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;font-size:13.5px\"><tr>");
+        for (String c : new String[] {"Período", a, b2}) {
+            t.append("<th align=\"left\" style=\"font-size:13px;color:").append(MUTED).append(";padding:4px 8px 8px 0;border-bottom:1px solid ").append(LINE).append("\">").append(h(c)).append("</th>");
+        }
+        t.append("</tr>");
+        String cell = "valign=\"top\" style=\"padding:8px 8px 8px 0;border-bottom:1px solid " + LINE + "\"";
+        for (JsonElement e : arr(s, "rows")) {
+            JsonObject r = e.getAsJsonObject();
+            boolean full = bool(r, "full");
+            t.append("<tr><td ").append(cell).append(" width=\"15%\">").append(h(str(r, "p"))).append("</td>");
+            if (full) t.append("<td ").append(cell).append(" colspan=\"2\"><b>").append(h(str(r, "ta"))).append("</b></td>");
+            else t.append("<td ").append(cell).append(" width=\"42%\">").append(cronoCell(str(r, "sa"), str(r, "ta"))).append("</td><td ").append(cell).append(">")
+                    .append(cronoCell(str(r, "sb"), str(r, "tb"))).append("</td>");
+            t.append("</tr>");
+        }
+        t.append("</table>");
+        if (!str(s, "note").isEmpty()) t.append("<p style=\"font-size:12.5px;color:").append(MUTED).append(";margin:12px 0 0\">").append(h(str(s, "note"))).append("</p>");
+        return t.toString();
+    }
+
     private static void appendTail(StringBuilder b, JsonObject d, boolean novo) {
         String prevNote = str(d, "notaPrev").isEmpty() ? "" : "<p style=\"font-size:12.5px;color:" + MUTED + ";margin:12px 0 0\">" + h(str(d, "notaPrev")) + "</p>";
         if (novo) {
@@ -290,6 +336,7 @@ final class ImportedReportHtml {
             JsonArray acoes = arr(d, "acoes");
             return acoes.size() == 0 ? "" : box(acoesTable(str(s, "title"), acoes), bar);
         }
+        if ("crono".equals(str(s, "kind"))) return box(cronoTable(s), bar);
         if ("hours".equals(str(s, "kind"))) {
             JsonArray rows = new JsonArray();
             for (JsonElement e : arr(s, "items")) {
