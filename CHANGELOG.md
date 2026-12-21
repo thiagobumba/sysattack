@@ -5,6 +5,12 @@ Etapas: **Alpha** → **Beta** → **RC** (release candidate) → **Oficial**. A
 
 ## Não publicado
 
+_Nada ainda._
+
+## 1.1.2 - RC 1 (21/12/2026)
+
+Correção visual. Sem mudança no banco (esquema 60).
+
 - **Corrigido: caixas de seleção esticadas nos formulários.** Na janela "Importar relatório completo" do Projeto Spot, as caixas das seções ocupavam a largura toda (regra geral `.field input` com `width: 100%` e altura mínima de 48px), empurrando o nome da seção para a direita. Agora checkbox e radio dentro de `.field` mantêm o tamanho próprio, alinhados à esquerda do texto. Impacto: só visual; vale para todos os formulários.
 
 ## 1.1.1 - Oficial (18/12/2026)
