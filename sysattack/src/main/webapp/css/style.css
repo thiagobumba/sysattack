@@ -403,6 +403,7 @@ img.preview { object-fit: contain; }
 .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--orange); box-shadow: 0 0 0 3px rgba(242,83,0,.14); }
 .field input::placeholder { color: #a5a5a5; }
 .fgrid .check, .field .check { align-self: end; min-height: 44px; }
+.field input[type=checkbox], .field input[type=radio] { width: auto; min-height: 0; padding: 0; margin: 0; flex: none; accent-color: var(--orange); box-shadow: none; }
 .toolbar input, .toolbar select, .filters input, .filters select { min-height: 40px; }
 /* vazio e estados */
 .empty { padding: 48px 16px; }
