@@ -5,6 +5,10 @@ Etapas: **Alpha** → **Beta** → **RC** (release candidate) → **Oficial**. A
 
 ## Não publicado
 
+_Nada ainda._
+
+## 1.1.2 - RC 2 (21/12/2026)
+
 - **Corrigido: abas do Projeto Spot espremidas em telas de notebook.** Com três botões ao lado (Importar relatório, Gerar no modelo do Status Report e Gerar relatório), as abas do painel encolhiam até mostrar só "Re", com barra de rolagem. Agora as abas mantêm a largura do texto e os botões descem para a linha de baixo quando não cabem. Impacto: só visual.
 
 ## 1.1.2 - RC 1 (21/12/2026)
