@@ -403,6 +403,7 @@ img.preview { object-fit: contain; }
 .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--orange); box-shadow: 0 0 0 3px rgba(242,83,0,.14); }
 .field input::placeholder { color: #a5a5a5; }
 .fgrid .check, .field .check { align-self: end; min-height: 44px; }
+.field input[type=checkbox], .field input[type=radio] { width: auto; min-height: 0; padding: 0; margin: 0; flex: none; accent-color: var(--orange); box-shadow: none; }
 .toolbar input, .toolbar select, .filters input, .filters select { min-height: 40px; }
 /* vazio e estados */
 .empty { padding: 48px 16px; }
@@ -1096,3 +1097,6 @@ h1 { font-size: clamp(32px, 3.6vw, 40px); line-height: 48px; margin: 8px 0 4px; 
   .rrow .rdiff { text-align: left; }
   .rline { grid-template-columns: 62px minmax(0, 1fr) auto; }
  .sch-bar { flex-direction: column; align-items: stretch; } .sch-bar select { min-width: 0; } .sch-bar .btn { width: 100%; }  .ia-dl { grid-template-columns: 1fr; } .ia-actions .btn { flex: 1 1 140px; } .ia-card .btn { align-self: stretch; }  .chg-box { grid-template-columns: 1fr; padding: 12px; }  .jr-step span { font-size: 11px; letter-spacing: .04em; }  .rq-card header { grid-template-columns: minmax(0, 1fr) auto; } .rq-card h4 { grid-column: 1 / -1; order: 3; } .rq-card { padding: 12px; } .jr { grid-template-columns:repeat(2,1fr); } h1 { font-size: 32px; } .head-meta .hello { flex: 1 1 100%; } }
+
+/* Abas do painel: ocupam a largura do próprio texto; se não couberem ao lado dos botões, os botões descem para a linha de baixo (antes a aba encolhia até "Re" com barra de rolagem). */
+@media (min-width: 641px) { .panel-head > .tabs { flex: 1 1 auto !important; } .panel-head > .bar-actions { min-width: 0; } }
