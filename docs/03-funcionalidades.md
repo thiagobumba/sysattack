@@ -166,7 +166,7 @@ Para todos os usuários; projetos Spot não entram. Sempre **um projeto por vez*
 
 ### Status Project (aba do projeto)
 
-Cada projeto tem a área **Status Project**, com os relatórios de status gerados. `ProjectReportService` monta o retrato do dia a partir do projeto (saúde, progresso, tarefas atrasadas, próximos 14 dias, marcos, orçamento e projeção de custo), converte para o formato do relatório importado (`ImportedReportHtml`) e grava em `project_reports`. A prévia vem de `GET /status-reports/{id}/html`; o PDF é a impressão do navegador; o envio usa o SMTP configurado (Para, CC e CCO). Sem IA: os números vêm do sistema.
+Cada projeto tem a área **Status Project**, com os relatórios de status gerados. `ProjectReportService` monta o retrato do dia a partir do projeto (saúde, progresso, tarefas atrasadas, próximos 14 dias, marcos, orçamento e projeção de custo), converte para o formato do relatório importado (`ImportedReportHtml`) e grava em `project_reports`. A prévia vem de `GET /status-reports/{id}/html`; o PDF é a impressão do navegador; o envio usa o SMTP configurado (Para, CC e CCO). Cards: progresso, saúde, tarefas em aberto, tarefas atrasadas e concluídas. A seção "Tarefas não concluídas" lista cada tarefa em aberto com prazo; sem orçamento aparece "Projeto sem orçamento cadastrado". Sem IA: os números vêm do sistema.
 
 ## 10. Projetos Spot
 
