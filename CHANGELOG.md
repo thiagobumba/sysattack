@@ -5,7 +5,7 @@ Etapas: **Alpha** → **Beta** → **RC** (release candidate) → **Oficial**. A
 
 ## Não publicado
 
-_Nada ainda._
+- **Corrigido: Status Project sem sinal dos marcos.** Quando o projeto não tinha nenhuma tarefa marcada como marco, o card e as seções de marcos simplesmente não apareciam, e parecia que o recurso não existia. Agora o card **Marcos entregues** sempre aparece (0/0 quando não há marcos) e a seção avisa "Nenhum marco cadastrado neste projeto", explicando como cadastrar.
 
 ## 1.2.2 - Oficial (23/12/2026)
 
