@@ -7,6 +7,12 @@ Etapas: **Alpha** → **Beta** → **RC** (release candidate) → **Oficial**. A
 
 _Nada ainda._
 
+## 1.2.3 - Oficial (23/12/2026)
+
+Marcos sempre visíveis no Status Project. Sem mudança no banco (esquema 60).
+
+- **Corrigido: Status Project sem sinal dos marcos.** Quando o projeto não tinha nenhuma tarefa marcada como marco, o card e as seções de marcos simplesmente não apareciam, e parecia que o recurso não existia. Agora o card **Marcos entregues** sempre aparece (0/0 quando não há marcos) e a seção avisa "Nenhum marco cadastrado neste projeto", explicando como cadastrar.
+
 ## 1.2.2 - Oficial (23/12/2026)
 
 E-mail do relatório responsivo. Sem mudança no banco (esquema 60).
