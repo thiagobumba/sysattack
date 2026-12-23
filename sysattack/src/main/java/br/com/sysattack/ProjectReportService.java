@@ -160,10 +160,8 @@ final class ProjectReportService {
         kpis.add(kpi(String.valueOf(late.size()), late.size() == 1 ? "Tarefa atrasada" : "Tarefas atrasadas", late.isEmpty() ? "g" : "r"));
         kpis.add(kpi(String.valueOf(tasks.stream().filter(t -> !Boolean.TRUE.equals(t.get("is_milestone")) && "CONCLUIDA".equals(t.get("status"))).count()) + "/"
                 + tasks.stream().filter(t -> !Boolean.TRUE.equals(t.get("is_milestone"))).count(), "Tarefas concluídas", "n"));
-        if (!marks.isEmpty()) {
-            long md = marks.stream().filter(x -> "CONCLUIDA".equals(x.get("status"))).count();
-            kpis.add(kpi(md + "/" + marks.size(), "Marcos entregues", md == marks.size() ? "g" : "n"));
-        }
+        long md = marks.stream().filter(x -> "CONCLUIDA".equals(x.get("status"))).count();
+        kpis.add(kpi(md + "/" + marks.size(), "Marcos entregues", !marks.isEmpty() && md == marks.size() ? "g" : "n"));
         out.add("kpis", kpis);
 
         JsonArray secs = new JsonArray();
@@ -200,6 +198,11 @@ final class ProjectReportService {
             boolean overdue = !done && LocalDate.parse(s(t.get("end_date")).substring(0, 10)).isBefore(today);
             if (done) doneMarks.add(item(s(t.get("name")), "entregue em " + date(t.get("completed_at") != null ? t.get("completed_at") : t.get("end_date")) + " (previsto " + date(t.get("end_date")) + ")"));
             else nextMarks.add(item(s(t.get("name")), "previsto para " + date(t.get("end_date")) + (overdue ? " (atrasado)" : "")));
+        }
+        if (marks.isEmpty()) {
+            JsonArray none = new JsonArray();
+            none.add(item("Marcos", "Nenhum marco cadastrado neste projeto. Cadastre em Tarefas e marcos (tarefa marcada como marco) para acompanhar as entregas."));
+            secs.add(section("Marcos entregues", false, false, none));
         }
         if (doneMarks.size() > 0) secs.add(section("Marcos entregues (" + doneMarks.size() + ")", false, false, doneMarks));
         if (nextMarks.size() > 0) secs.add(section("Marcos a entregar (" + nextMarks.size() + ")", nextMarks.toString().contains("(atrasado)"), false, nextMarks));
