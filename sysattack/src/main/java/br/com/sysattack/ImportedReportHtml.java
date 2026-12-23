@@ -189,7 +189,7 @@ final class ImportedReportHtml {
         b.append("<!DOCTYPE html><html lang=\"pt-BR\" xmlns:o=\"urn:schemas-microsoft-com:office:office\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
                 .append("<meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\"><!--[if gte mso 9]><xml><o:OfficeDocumentSettings><o:AllowPNG/><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]-->")
                 .append("<title>").append(h(str(d, "titulo"))).append("</title><style>body,table,td,th,p{font-family:'Segoe UI',Arial,Helvetica,sans-serif;color:").append(INK)
-                .append("}table{border-collapse:collapse;mso-table-lspace:0;mso-table-rspace:0}@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head>")
+                .append("}table{border-collapse:collapse;mso-table-lspace:0;mso-table-rspace:0}@media only screen and (max-width:720px){.kpi,.col{display:block!important;width:100%!important;box-sizing:border-box;padding-left:0!important;padding-right:0!important;padding-bottom:12px!important}table[style*=\"table-layout\"]{table-layout:auto!important}}@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head>")
                 .append("<body bgcolor=\"#f6f6f4\" style=\"margin:0;background-color:#f6f6f4;font-size:14.5px\"><table").append(T0).append(" width=\"100%\" bgcolor=\"#f6f6f4\"><tr><td align=\"center\" style=\"padding:22px 18px 40px\">")
                 .append("<!--[if mso]><table role=\"presentation\" width=\"1000\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\"><tr><td><![endif]-->")
                 .append("<table").append(T0).append(" width=\"100%\" style=\"max-width:1000px\"><tr><td>");
@@ -211,7 +211,7 @@ final class ImportedReportHtml {
                 String n = str(k, "n"), c = str(k, "c");
                 String color = c.equals("g") ? "#2e8b57" : c.equals("a") ? "#b7791f" : c.equals("r") ? RED : c.equals("n") ? INK
                         : i == 0 ? INK : i == 2 ? (n.matches("^\\s*[-−–].*") ? RED : "#2e8b57") : "#b7791f";
-                b.append("<td valign=\"top\" style=\"padding:0 ").append(i == kpis.size() - 1 ? 0 : 7).append("px 0 ").append(i == 0 ? 0 : 7).append("px\">")
+                b.append("<td class=\"kpi\" valign=\"top\" style=\"padding:0 ").append(i == kpis.size() - 1 ? 0 : 7).append("px 0 ").append(i == 0 ? 0 : 7).append("px\">")
                         .append(box("<table" + T0 + " width=\"100%\"><tr><td style=\"font-size:26px;font-weight:bold;line-height:1.2;color:" + color + "\">" + h(n)
                                 + "</td></tr><tr><td style=\"padding-top:4px;font-size:12.5px;color:" + MUTED + "\">" + h(str(k, "l")) + "</td></tr></table>", null)).append("</td>");
                 i++;
