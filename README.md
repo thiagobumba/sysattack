@@ -7,4 +7,4 @@ Sistema de gestão de projetos da Momesso Indústria de Máquinas: projetos, tar
 - **Histórico de versões:** [`CHANGELOG.md`](CHANGELOG.md)
 - **Segurança:** [`SEGURANCA.md`](SEGURANCA.md)
 
-Versão atual: **1.2.0 – Oficial** (versão oficial publicada na branch `main`; o desenvolvimento segue na `claude/dev`).
+Versão atual: **1.2.1 – Oficial** (versão oficial publicada na branch `main`; o desenvolvimento segue na `claude/dev`).

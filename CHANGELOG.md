@@ -5,6 +5,12 @@ Etapas: **Alpha** → **Beta** → **RC** (release candidate) → **Oficial**. A
 
 ## Não publicado
 
+_Nada ainda._
+
+## 1.2.1 - Oficial (23/12/2026)
+
+Marcos entregues no Status Project. Sem mudança no banco (esquema 60).
+
 - **Status Project com marcos entregues.** O relatório ganhou o card **Marcos entregues** (entregues/total) e duas seções: **Marcos entregues** (com a data de entrega e o previsto) e **Marcos a entregar** (com o previsto; em destaque vermelho se algum estiver atrasado). Vale para os relatórios gerados daqui em diante.
 
 ## 1.2.0 - Oficial (23/12/2026)
