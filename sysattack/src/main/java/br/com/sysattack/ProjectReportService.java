@@ -133,13 +133,15 @@ final class ProjectReportService {
         List<Map<String, Object>> tasks = Db.query("SELECT name, responsible, start_date, end_date, progress, status, is_milestone FROM tasks"
                 + " WHERE project_id = ? AND status <> 'CANCELADA' AND NOT EXISTS (SELECT 1 FROM tasks c WHERE c.parent_id = tasks.id)"
                 + " ORDER BY end_date, id", id);
-        List<Map<String, Object>> late = new ArrayList<>(), next = new ArrayList<>(), marks = new ArrayList<>();
+        List<Map<String, Object>> late = new ArrayList<>(), open = new ArrayList<>(), marks = new ArrayList<>();
         for (Map<String, Object> t : tasks) {
             boolean done = "CONCLUIDA".equals(t.get("status"));
             LocalDate end = LocalDate.parse(s(t.get("end_date")).substring(0, 10));
             if (Boolean.TRUE.equals(t.get("is_milestone"))) marks.add(t);
-            else if (!done && end.isBefore(today)) late.add(t);
-            else if (!done && !end.isAfter(today.plusDays(14))) next.add(t);
+            else if (!done) {
+                open.add(t);
+                if (end.isBefore(today)) late.add(t);
+            }
         }
 
         JsonObject out = new JsonObject();
@@ -154,6 +156,7 @@ final class ProjectReportService {
         JsonArray kpis = new JsonArray();
         kpis.add(kpi(p.get("progress") + "%", "Progresso do projeto", hc));
         kpis.add(kpi(s(health.get("label")).isEmpty() ? "—" : s(health.get("label")), "Saúde do projeto", hc));
+        kpis.add(kpi(String.valueOf(open.size()), open.size() == 1 ? "Tarefa em aberto (sem fechar)" : "Tarefas em aberto (sem fechar)", open.isEmpty() ? "g" : "a"));
         kpis.add(kpi(String.valueOf(late.size()), late.size() == 1 ? "Tarefa atrasada" : "Tarefas atrasadas", late.isEmpty() ? "g" : "r"));
         kpis.add(kpi(String.valueOf(tasks.stream().filter(t -> !Boolean.TRUE.equals(t.get("is_milestone")) && "CONCLUIDA".equals(t.get("status"))).count()) + "/"
                 + tasks.stream().filter(t -> !Boolean.TRUE.equals(t.get("is_milestone"))).count(), "Tarefas concluídas", "n"));
@@ -175,18 +178,17 @@ final class ProjectReportService {
                 cost.add(item("Custo lançado", money(num(evm.get("ac"))) + " (" + Math.round(num(evm.get("ac")) / num(evm.get("bac")) * 100) + "% do orçamento)"));
                 cost.add(item("Projeção no término", money(num(evm.get("eac"))) + (num(evm.get("eac")) > num(evm.get("bac")) ? " (acima do orçamento)" : " (dentro do orçamento)")));
             } else cost.add(item("Custo", "Sem custo lançado ou sem tarefas para projetar."));
-        } else cost.add(item("Orçamento", "Sem orçamento definido."));
+        } else cost.add(item("Orçamento", "Projeto sem orçamento cadastrado."));
         secs.add(section("Custo", false, true, cost));
 
-        JsonArray lateList = new JsonArray();
-        for (Map<String, Object> t : late) lateList.add(item(s(t.get("name")), (s(t.get("responsible")).isEmpty() ? "" : s(t.get("responsible")) + " · ")
-                + "prazo " + date(t.get("end_date")) + " · " + t.get("progress") + "%"));
-        if (lateList.size() > 0) secs.add(section("Tarefas atrasadas", true, false, lateList));
-
-        JsonArray nextList = new JsonArray();
-        for (Map<String, Object> t : next) nextList.add(item(s(t.get("name")), (s(t.get("responsible")).isEmpty() ? "" : s(t.get("responsible")) + " · ")
-                + "prazo " + date(t.get("end_date")) + " · " + t.get("progress") + "%"));
-        if (nextList.size() > 0) secs.add(section("Próximos 14 dias", false, false, nextList));
+        JsonArray openList = new JsonArray();
+        for (Map<String, Object> t : open) {
+            if (openList.size() >= 59) { openList.add(item("…", "e mais " + (open.size() - 59) + " tarefa(s) em aberto; veja a lista completa no projeto.")); break; }
+            boolean overdue = late.contains(t);
+            openList.add(item(s(t.get("name")), (s(t.get("responsible")).isEmpty() ? "" : s(t.get("responsible")) + " · ") + "prazo " + date(t.get("end_date"))
+                    + (overdue ? " (atrasada)" : "") + " · " + t.get("progress") + "%"));
+        }
+        if (openList.size() > 0) secs.add(section("Tarefas não concluídas (" + open.size() + ")", !late.isEmpty(), false, openList));
 
         JsonArray markList = new JsonArray();
         for (Map<String, Object> t : marks) {

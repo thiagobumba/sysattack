@@ -166,7 +166,7 @@ Para todos os usuários; projetos Spot não entram. Sempre **um projeto por vez*
 
 ### Status Project (aba do projeto)
 
-Cada projeto tem a área **Status Project**, com os relatórios de status gerados. `ProjectReportService` monta o retrato do dia a partir do projeto (saúde, progresso, tarefas atrasadas, próximos 14 dias, marcos, orçamento e projeção de custo), converte para o formato do relatório importado (`ImportedReportHtml`) e grava em `project_reports`. A prévia vem de `GET /status-reports/{id}/html`; o PDF é a impressão do navegador; o envio usa o SMTP configurado (Para, CC e CCO). Sem IA: os números vêm do sistema.
+Cada projeto tem a área **Status Project**, com os relatórios de status gerados. `ProjectReportService` monta o retrato do dia a partir do projeto (saúde, progresso, tarefas atrasadas, próximos 14 dias, marcos, orçamento e projeção de custo), converte para o formato do relatório importado (`ImportedReportHtml`) e grava em `project_reports`. A prévia vem de `GET /status-reports/{id}/html`; o PDF é a impressão do navegador; o envio usa o SMTP configurado (Para, CC e CCO). Cards: progresso, saúde, tarefas em aberto, tarefas atrasadas e concluídas. A seção "Tarefas não concluídas" lista cada tarefa em aberto com prazo; sem orçamento aparece "Projeto sem orçamento cadastrado". Sem IA: os números vêm do sistema.
 
 ## 10. Projetos Spot
 
@@ -229,4 +229,4 @@ A Anthropic não permite login de contas Claude.ai em sistemas de terceiros; a c
 - **Relatórios & Dashs responsivo:** timeline com rótulos de mês curtos e largura mínima por mês (rolagem horizontal com nomes fixos), filtro em linha própria em telas menores, tabelas largas com sombra de rolagem e barras empilhadas no celular.
 - **Semáforo do escopo fechado:** demandas entregues (com apontamento) ÷ demandas do escopo (sem canceladas) comparado ao prazo decorrido da vigência em dias úteis. Verificações: Entrega x prazo (atenção > 10 pontos de diferença, atrasado > 25) e Prazo final (vencido = atrasado; últimos 5 dias úteis com < 90% entregue = atenção). Lista (coluna Entregas) e Resumo.
 - **Logo da Momesso** no cabeçalho dos três modelos de relatório Spot (horas, escopo fechado e importado): embutida na página (navegador/PDF) e como imagem inline no e-mail (`ReportLogo`, recurso `report-logo.png`).
-- **Versão** exibida no rodapé do menu e na tela de entrada, a partir de `version.json` (`1.1.1 – Oficial`).
+- **Versão** exibida no rodapé do menu e na tela de entrada, a partir de `version.json` (`1.2.0 – Oficial`).

@@ -7,6 +7,12 @@ Etapas: **Alpha** → **Beta** → **RC** (release candidate) → **Oficial**. A
 
 _Nada ainda._
 
+## 1.2.0 - Oficial (23/12/2026)
+
+Status Project mais completo. Sem mudança no banco (esquema 60).
+
+- **Status Project mais completo.** O relatório ganhou o card **Tarefas em aberto (sem fechar)**; a seção **Tarefas não concluídas** lista todas as tarefas em aberto com responsável, prazo e progresso (as vencidas aparecem como "atrasada" e a seção fica em destaque vermelho), no lugar de "Tarefas atrasadas" e "Próximos 14 dias"; e, sem orçamento, o custo mostra "Projeto sem orçamento cadastrado.". Vale para os relatórios gerados daqui em diante; os antigos não mudam.
+
 ## 1.1.2 - Oficial (21/12/2026)
 
 Correções visuais encontradas no uso da 1.1.1. Sem mudança no banco (esquema 60).

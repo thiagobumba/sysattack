@@ -2,7 +2,7 @@
 
 Sistema de gestão de projetos da Momesso Indústria de Máquinas. Java (Servlets) + banco H2 embutido + HTML/CSS/JS puro, publicado como `.war` no Tomcat.
 
-Versão documentada: **1.1.1 – Oficial** (arquivo `sysattack/src/main/webapp/version.json`). O que mudou em cada versão está em [`../CHANGELOG.md`](../CHANGELOG.md); a seção "Não publicado" lista o que já está no código mas ainda não recebeu número de versão.
+Versão documentada: **1.2.0 – Oficial** (arquivo `sysattack/src/main/webapp/version.json`). O que mudou em cada versão está em [`../CHANGELOG.md`](../CHANGELOG.md); a seção "Não publicado" lista o que já está no código mas ainda não recebeu número de versão.
 
 ## Por onde começar
 
