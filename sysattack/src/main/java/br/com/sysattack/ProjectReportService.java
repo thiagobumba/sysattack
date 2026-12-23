@@ -130,7 +130,7 @@ final class ProjectReportService {
         String level = s(health.get("level"));
         String hc = "VERDE".equals(level) || level.startsWith("CONCLUIDO") && !"CONCLUIDO_ESTOURO".equals(level) ? "g" : "VERMELHO".equals(level) || "CONCLUIDO_ESTOURO".equals(level) ? "r" : "a";
 
-        List<Map<String, Object>> tasks = Db.query("SELECT name, responsible, start_date, end_date, progress, status, is_milestone FROM tasks"
+        List<Map<String, Object>> tasks = Db.query("SELECT name, responsible, start_date, end_date, progress, status, is_milestone, completed_at FROM tasks"
                 + " WHERE project_id = ? AND status <> 'CANCELADA' AND NOT EXISTS (SELECT 1 FROM tasks c WHERE c.parent_id = tasks.id)"
                 + " ORDER BY end_date, id", id);
         List<Map<String, Object>> late = new ArrayList<>(), open = new ArrayList<>(), marks = new ArrayList<>();
@@ -160,6 +160,10 @@ final class ProjectReportService {
         kpis.add(kpi(String.valueOf(late.size()), late.size() == 1 ? "Tarefa atrasada" : "Tarefas atrasadas", late.isEmpty() ? "g" : "r"));
         kpis.add(kpi(String.valueOf(tasks.stream().filter(t -> !Boolean.TRUE.equals(t.get("is_milestone")) && "CONCLUIDA".equals(t.get("status"))).count()) + "/"
                 + tasks.stream().filter(t -> !Boolean.TRUE.equals(t.get("is_milestone"))).count(), "Tarefas concluídas", "n"));
+        if (!marks.isEmpty()) {
+            long md = marks.stream().filter(x -> "CONCLUIDA".equals(x.get("status"))).count();
+            kpis.add(kpi(md + "/" + marks.size(), "Marcos entregues", md == marks.size() ? "g" : "n"));
+        }
         out.add("kpis", kpis);
 
         JsonArray secs = new JsonArray();
@@ -190,13 +194,15 @@ final class ProjectReportService {
         }
         if (openList.size() > 0) secs.add(section("Tarefas não concluídas (" + open.size() + ")", !late.isEmpty(), false, openList));
 
-        JsonArray markList = new JsonArray();
+        JsonArray doneMarks = new JsonArray(), nextMarks = new JsonArray();
         for (Map<String, Object> t : marks) {
             boolean done = "CONCLUIDA".equals(t.get("status"));
             boolean overdue = !done && LocalDate.parse(s(t.get("end_date")).substring(0, 10)).isBefore(today);
-            markList.add(item(s(t.get("name")), date(t.get("end_date")) + " · " + (done ? "Concluído" : overdue ? "Atrasado" : "Pendente")));
+            if (done) doneMarks.add(item(s(t.get("name")), "entregue em " + date(t.get("completed_at") != null ? t.get("completed_at") : t.get("end_date")) + " (previsto " + date(t.get("end_date")) + ")"));
+            else nextMarks.add(item(s(t.get("name")), "previsto para " + date(t.get("end_date")) + (overdue ? " (atrasado)" : "")));
         }
-        if (markList.size() > 0) secs.add(section("Marcos", false, false, markList));
+        if (doneMarks.size() > 0) secs.add(section("Marcos entregues (" + doneMarks.size() + ")", false, false, doneMarks));
+        if (nextMarks.size() > 0) secs.add(section("Marcos a entregar (" + nextMarks.size() + ")", nextMarks.toString().contains("(atrasado)"), false, nextMarks));
 
         out.add("sections", secs);
         out.addProperty("rodape", "Gerado pelo SysAttack em " + SpotReportHtml.date(today.toString()) + " · retrato do projeto nesta data");
