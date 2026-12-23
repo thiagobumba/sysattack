@@ -7,6 +7,12 @@ Etapas: **Alpha** → **Beta** → **RC** (release candidate) → **Oficial**. A
 
 _Nada ainda._
 
+## 1.2.2 - Oficial (23/12/2026)
+
+E-mail do relatório responsivo. Sem mudança no banco (esquema 60).
+
+- **Corrigido: e-mail do relatório não ficava responsivo.** Em telas pequenas (ou no painel de leitura estreito do Outlook) os indicadores ficavam apertados e sobrepostos, e só melhorava com a janela maximizada. Agora, abaixo de 720 px, indicadores e colunas empilham uma sobre a outra. Vale para o Status Project, o relatório do Spot no modelo do Status Report e os importados.
+
 ## 1.2.1 - Oficial (23/12/2026)
 
 Marcos entregues no Status Project. Sem mudança no banco (esquema 60).
